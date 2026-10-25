@@ -1,0 +1,35 @@
+{
+  "name": "Camellians — Portal warga Cluster Camellia",
+  "short_name": "Camellians",
+  "description": "Portal warga Cluster Camellia: kas dan iuran, tabungan minyak jelantah & botol plastik, data keluarga, kabar, agenda, galeri, dan poling.",
+  "lang": "id",
+  "id": "/",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "portrait-primary",
+  "background_color": "#f5faf7",
+  "theme_color": "#1f6044",
+  "categories": ["social", "government", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

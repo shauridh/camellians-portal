@@ -1,0 +1,14 @@
+[
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"700","h":19.1875,"selector":"p.ledger-eyebrow","text":"Buku warga · Cluster Camellia","w":623.1875,"x":321.5,"y":129.78125},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"700","h":19.1875,"selector":"dt","text":"Saldo kas","w":359.8125,"x":999.6875,"y":142.78125},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"650","h":16.796875,"selector":"dd.ledger-total-note","text":"14 transaksi terverifikasi","w":359.8125,"x":999.6875,"y":204.96875},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"700","h":19.1875,"selector":"dt","text":"Tabungan limbah","w":359.8125,"x":999.6875,"y":248.765625},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"450","h":39.59375,"selector":"p.ledger-lede","text":"Iuran dibayar dari portal lalu diverifik","w":471.734375,"x":321.5,"y":261.875},
+{"color":"rgba(234, 243, 228, 0.86)","fontSize":12,"fontWeight":"650","h":37.1875,"selector":"p.ledger-period","text":"Posisi per 25 Okt 2026 · seluruh catatan","w":623.1875,"x":321.5,"y":303.5625},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"650","h":16.796875,"selector":"dd.ledger-total-note","text":"18 L minyak · 26 kg botol","w":359.8125,"x":999.6875,"y":310.953125},
+{"color":"rgb(38, 48, 31)","fontSize":12,"fontWeight":"650","h":15.59375,"selector":"strong","text":"Kas warga","w":461,"x":338.5,"y":409.75},
+{"color":"rgb(38, 48, 31)","fontSize":12,"fontWeight":"650","h":15.59375,"selector":"strong","text":"Tabungan limbah","w":461,"x":885.5,"y":409.75},
+{"color":"rgb(115, 101, 74)","fontSize":12,"fontWeight":"450","h":15.59375,"selector":"small","text":"Iuran, verifikasi, dan mutasi per rumah","w":461,"x":338.5,"y":425.34375},
+{"color":"rgb(115, 101, 74)","fontSize":12,"fontWeight":"450","h":15.59375,"selector":"small","text":"18 L minyak · 26 kg botol","w":461,"x":885.5,"y":425.34375},
+{"color":"rgb(63, 73, 56)","fontSize":12,"fontWeight":"750","h":18.59375,"selector":"p.ledger-kicker","text":"Buku kas","w":391.875,"x":292.5,"y":485.9375}
+]

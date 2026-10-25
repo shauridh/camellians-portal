@@ -1,0 +1,14 @@
+[
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"700","h":19.1875,"selector":"p.ledger-eyebrow","text":"Buku warga · Cluster Camellia","w":309,"x":35,"y":90},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"450","h":59.390625,"selector":"p.ledger-lede","text":"Iuran dibayar dari portal lalu diverifik","w":309,"x":35,"y":192.53125},
+{"color":"rgba(234, 243, 228, 0.86)","fontSize":12,"fontWeight":"650","h":33.1875,"selector":"p.ledger-period","text":"Posisi per 25 Okt 2026 · seluruh catatan","w":309,"x":35,"y":251.921875},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"700","h":19.1875,"selector":"dt","text":"Saldo kas","w":309,"x":35,"y":331.109375},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"650","h":16.796875,"selector":"dd.ledger-total-note","text":"14 transaksi terverifikasi","w":309,"x":35,"y":384.296875},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"700","h":19.1875,"selector":"dt","text":"Tabungan limbah","w":309,"x":35,"y":424.09375},
+{"color":"rgba(236, 244, 230, 0.86)","fontSize":12,"fontWeight":"650","h":16.796875,"selector":"dd.ledger-total-note","text":"18 L minyak · 26 kg botol","w":309,"x":35,"y":477.28125},
+{"color":"rgb(38, 48, 31)","fontSize":12,"fontWeight":"700","h":15.59375,"selector":"strong","text":"Kas warga","w":128,"x":52,"y":557.28125},
+{"color":"rgb(248, 244, 232)","fontSize":12,"fontWeight":"700","h":15.59375,"selector":"strong","text":"Tabungan limbah","w":128,"x":225,"y":557.28125},
+{"color":"rgb(63, 73, 56)","fontSize":12,"fontWeight":"750","h":18.59375,"selector":"p.ledger-kicker","text":"Buku limbah","w":347,"x":16,"y":609.078125},
+{"color":"rgb(63, 73, 56)","fontSize":12,"fontWeight":"450","h":37.1875,"selector":"p","text":"Setoran minyak jelantah dan botol plasti","w":347,"x":16,"y":657.265625},
+{"color":"rgb(248, 251, 246)","fontSize":12,"fontWeight":"650","h":38,"selector":"button.btn.btn-primary","text":"Catat setoran","w":347,"x":16,"y":704.453125}
+]

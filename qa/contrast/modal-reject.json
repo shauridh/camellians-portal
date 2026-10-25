@@ -1,0 +1,54 @@
+[
+  {
+    "color": "rgb(26, 36, 29)",
+    "fontSize": 17,
+    "fontWeight": "650",
+    "h": 22.9375,
+    "pageHeight": 3163,
+    "pageWidth": 1280,
+    "selector": "h2#_r_m_",
+    "text": "Tolak pembayaran iuran?",
+    "w": 194.390625,
+    "x": 381,
+    "y": 364.734375
+  },
+  {
+    "color": "rgb(72, 84, 75)",
+    "fontSize": 13.5,
+    "fontWeight": "450",
+    "h": 44.53125,
+    "pageHeight": 3163,
+    "pageWidth": 1280,
+    "selector": "p",
+    "text": "Pembayaran Rp 80.000 dari Blok C No. 04 untuk Agustus 2026 akan ditandai Ditolak. Warga te",
+    "w": 469,
+    "x": 430,
+    "y": 425.734375
+  },
+  {
+    "color": "rgb(26, 36, 29)",
+    "fontSize": 12.5,
+    "fontWeight": "650",
+    "h": 38,
+    "pageHeight": 3163,
+    "pageWidth": 1280,
+    "selector": "button.btn.btn-secondary.btn-md",
+    "text": "Batal",
+    "w": 60.90625,
+    "x": 690.609375,
+    "y": 503.265625
+  },
+  {
+    "color": "rgb(255, 255, 255)",
+    "fontSize": 12.5,
+    "fontWeight": "650",
+    "h": 38,
+    "pageHeight": 3163,
+    "pageWidth": 1280,
+    "selector": "button.btn.btn-danger.btn-md",
+    "text": "Tolak pembayaran",
+    "w": 139.484375,
+    "x": 759.515625,
+    "y": 503.265625
+  }
+]
