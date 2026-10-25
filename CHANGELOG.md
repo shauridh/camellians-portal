@@ -59,7 +59,10 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
   (4,05:1), dan pesan galat Clerk diberi merah `#b3261e` (6,4:1) menggantikan `#ef4444` (3,8:1).
 - **Responsif**: dua kolom sampai 1024px, lalu satu kolom dengan panel merek ringkas (judul 28px,
   poin disembunyikan, baris kepercayaan tetap); kartu form menjadi selebar layar dengan padding 16px.
-- Potret layar baru: `qa/login-desktop.png`, `qa/login-mobile.png`, `qa/login-error-desktop.png`.
+- Potret layar baru: `qa/login-desktop.png`, `qa/login-mobile.png`, `qa/login-error-desktop.png`, `qa/login-production.png`.
+- **Catatan rilis**: Vercel production sementara kembali memakai kunci Clerk development karena
+  `pk_live_…` menunjuk ke `clerk.camellians.vercel.app` yang tidak dapat diarahkan lewat DNS
+  (subdomain `vercel.app` milik Vercel). Instans Clerk production menunggu domain kustom.
 
 ### Ditambahkan (login Clerk)
 

@@ -195,6 +195,14 @@ Untuk production, langkah 1 dan 2 tetap wajib dijalankan berurutan sebelum hosti
    Frontend production membutuhkan `VITE_CLERK_PUBLISHABLE_KEY` (publishable, aman di bundel).
    Instans Clerk development masih dipakai saat ini (banner “Development mode”); sebelum rilis publik
    jalankan `npx clerk@latest deploy` lalu tukar kunci frontend ke instans production.
+
+   **Clerk production butuh domain milik sendiri.** Clerk menerbitkan hostname `clerk.<domain>` yang
+   harus diarahkan lewat CNAME ke `frontend-api.clerk.services`; `*.vercel.app` tidak bisa dipakai
+   karena zona DNS-nya milik Vercel. Akibatnya kunci `pk_live_…` yang dibuat untuk
+   `clerk.camellians.vercel.app` gagal dimuat (“Memeriksa sesi warga…” berhenti di splash). Urutan
+   yang benar: pasang domain kustom di Vercel (mis. `camellians.id`) → `clerk deploy` dengan domain
+   itu → tambah CNAME `clerk.camellians.id` → perbarui `VITE_CLERK_PUBLISHABLE_KEY` (`pk_live_…`) dan
+   `CLERK_JWT_ISSUER_DOMAIN` pada Convex production ke `https://clerk.camellians.id`.
 3. **Gerbang backend-dulu terhadap production.**
    ```sh
    npm run release:check-backend:prod
