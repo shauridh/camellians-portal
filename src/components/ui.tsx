@@ -344,6 +344,15 @@ export function Modal({
   const titleId = useId();
   const descId = useId();
 
+  // `onClose` hampir selalu fungsi inline dari parent, jadi identitasnya baru di
+  // setiap render. Menaruhnya di dependensi membuat effect memasang ulang dan
+  // memfokuskan elemen pertama modal pada tiap ketikan — di ponsel itu menutup
+  // keypad. Simpan versi terbarunya di ref agar effect cukup bergantung pada `open`.
+  const onCloseRef = useRef(onClose);
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
+
   useEffect(() => {
     if (!open) return;
     const previousOverflow = document.body.style.overflow;
@@ -358,7 +367,7 @@ export function Modal({
     function onKeyDown(event: KeyboardEvent) {
       if (event.key === "Escape") {
         event.stopPropagation();
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (event.key !== "Tab" || !node) return;
@@ -383,7 +392,7 @@ export function Modal({
       document.removeEventListener("keydown", onKeyDown);
       previouslyFocused?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 
