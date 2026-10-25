@@ -4,12 +4,12 @@ import { BrowserRouter } from "react-router-dom";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
 import { ClerkProvider, SignIn, useAuth } from "@clerk/react";
-import { ShieldCheck } from "lucide-react";
+import { idID } from "@clerk/localizations";
+import { Recycle, ShieldCheck, UsersRound, Wallet } from "lucide-react";
 import { CamelliaGlyph } from "./components/BrandMark";
 import { ToastProvider } from "./components/ToastProvider";
 import { PortalApp, SplashScreen } from "./app/PortalApp";
 import { ConvexPortalProvider } from "./prod/ConvexPortalProvider";
-import { Portals } from "./app/login-copy";
 import { OfflineNotice } from "./components/OfflineNotice";
 import {
   SESSION_ENDED_NOTICE,
@@ -38,53 +38,122 @@ function ConfigError({ message }: { message: string }) {
 }
 
 /**
- * Layar masuk memakai komponen Clerk. Latar dan panel kiri tetap milik portal,
- * jadi tampilannya tidak terasa seperti halaman pihak ketiga.
+ * idID belum memuat placeholder field, jadi dua kunci itu diisi sendiri supaya
+ * layar masuk tidak berpindah bahasa di tengah form.
+ */
+const LOGIN_LOCALIZATION = {
+  ...idID,
+  formFieldInputPlaceholder__emailAddress: "Masukkan alamat email",
+  formFieldInputPlaceholder__emailAddress_username: "Masukkan email atau username",
+  formFieldInputPlaceholder__password: "Masukkan kata sandi",
+  formFieldInputPlaceholder__signUpPassword: "Buat kata sandi",
+};
+
+const LOGIN_POINTS = [
+  {
+    icon: Wallet,
+    title: "Kas yang bisa diperiksa",
+    text: "Setiap iuran tercatat per rumah dan diverifikasi pengurus.",
+  },
+  {
+    icon: Recycle,
+    title: "Setoran limbah langsung tercatat",
+    text: "Minyak jelantah dan botol plastik dalam satu formulir.",
+  },
+  {
+    icon: UsersRound,
+    title: "Data rumah milik Anda",
+    text: "Anggota keluarga dan kendaraan dikelola sendiri oleh warga.",
+  },
+] as const;
+
+/**
+ * Layar masuk memakai komponen Clerk. Panel kiri milik portal, panel kanan
+ * hanya menyisakan satu permukaan (kartu Clerk) supaya tidak ada bingkai ganda.
  */
 function SignInPanel({ notice }: { notice: string | null }) {
   return (
     <div className="login-page login-page-prod">
       <section className="login-visual">
+        <span className="login-visual-mark" aria-hidden="true">
+          <CamelliaGlyph size={360} />
+        </span>
         <div className="login-visual-inner">
           <div className="login-brand">
-            <CamelliaGlyph size={24} />
+            <CamelliaGlyph size={26} />
             <span>Camellians</span>
           </div>
-          <h1>Akses warga dengan akun yang aman.</h1>
-          <p className="login-lede">{Portals.lede}</p>
+          <p className="login-eyebrow">Portal warga · Cluster Camellia</p>
+          <h1>Iuran dan setoran limbah, rapi per rumah.</h1>
+          <p className="login-lede">
+            Bayar iuran tanpa keluar rumah, catat setoran minyak jelantah dan botol plastik,
+            lalu periksa sendiri kas dan data keluarga Anda.
+          </p>
           <ul className="login-highlights">
-            {Portals.points.map((point) => (
+            {LOGIN_POINTS.map((point) => (
               <li key={point.title}>
-                <ShieldCheck size={18} />
+                <span className="login-point-icon">
+                  <point.icon size={18} />
+                </span>
                 <span>
-                  <strong>{point.title}</strong> {point.text}
+                  <strong>{point.title}</strong>
+                  <span className="login-point-text">{point.text}</span>
                 </span>
               </li>
             ))}
           </ul>
+          <p className="login-trust">
+            <ShieldCheck size={16} aria-hidden="true" />
+            Hanya pengurus dan warga terverifikasi yang dapat membuka data rumah.
+          </p>
         </div>
       </section>
+
       <section className="login-panel">
-        <div className="login-card">
+        <div className="login-auth">
           <OfflineNotice mode="production" />
           {notice ? (
             <p className="session-notice" role="status">
               {notice}
             </p>
           ) : null}
-          <div className="login-card-head">
+          <header className="login-auth-head">
+            <p className="login-eyebrow login-eyebrow-ink">Akun warga</p>
             <h2>Masuk ke portal</h2>
             <p>
-              Daftar dengan email, pilih rumah, lalu pengurus memverifikasi akun Anda.
+              Gunakan email warga Anda. Akun baru memilih rumah lebih dulu, lalu pengurus
+              memverifikasinya.
             </p>
-          </div>
+          </header>
           <SignIn
             routing="hash"
             appearance={{
-              variables: { colorPrimary: "#2f7d5b", borderRadius: "12px" },
-              elements: { rootBox: "clerk-root", card: "clerk-card" },
+              variables: {
+                colorPrimary: "#2f7d5b",
+                borderRadius: "12px",
+                fontFamily: "var(--font)",
+                fontSize: "14px",
+              },
+              elements: {
+                rootBox: "login-clerk-root",
+                cardBox: "login-clerk-card-box",
+                header: "login-clerk-header",
+                socialButtonsBlockButton: "login-clerk-social",
+                dividerLine: "login-clerk-divider",
+                formFieldLabel: "login-clerk-label",
+                formFieldInput: "login-clerk-input",
+                formButtonPrimary: "login-clerk-submit",
+                footer: "login-clerk-footer",
+                footerActionLink: "login-clerk-link",
+                formFieldErrorText: "login-clerk-error",
+                alertText: "login-clerk-alert-text",
+              },
             }}
           />
+          <p className="login-auth-help">
+            Kata sandi dan verifikasi email dikelola Clerk. Pengurus tidak dapat melihat kata
+            sandi Anda.
+          </p>
         </div>
       </section>
     </div>
@@ -149,7 +218,7 @@ export function mount() {
   root.render(
     <StrictMode>
       <ToastProvider>
-        <ClerkProvider publishableKey={clerkKey}>
+        <ClerkProvider publishableKey={clerkKey} localization={LOGIN_LOCALIZATION}>
           <ConvexProviderWithClerk client={client} useAuth={useAuth}>
             <BrowserRouter>
               <AuthGate />

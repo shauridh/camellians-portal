@@ -3528,3 +3528,399 @@ body::after {
   gap: 8px;
   margin-top: 10px;
 }
+
+/* ==========================================================================
+   Login production — one brand panel, one auth surface
+   Scoped to .login-page-prod so mode preview keeps its role picker.
+   ========================================================================== */
+
+.login-page-prod {
+  grid-template-columns: minmax(0, 1.05fr) minmax(460px, 0.95fr);
+  background: var(--canvas);
+}
+
+.login-page-prod .login-visual {
+  align-items: center;
+  padding: clamp(32px, 4.6vw, 76px);
+  background:
+    radial-gradient(38rem 26rem at 88% -6%, rgba(151, 213, 172, 0.28), transparent 62%),
+    radial-gradient(26rem 22rem at 2% 104%, rgba(244, 197, 66, 0.14), transparent 64%),
+    linear-gradient(152deg, #0f3d2a 0%, #16543a 52%, #1f6647 100%);
+}
+
+.login-page-prod .login-visual::after {
+  right: -220px;
+  bottom: -300px;
+  width: 680px;
+  height: 680px;
+  border-color: rgba(233, 242, 228, 0.1);
+  box-shadow: 0 0 0 90px rgba(233, 242, 228, 0.035),
+    0 0 0 190px rgba(233, 242, 228, 0.02);
+}
+
+/* Oversized bloom behind the copy: the only decorative element, aria-hidden.
+   Kept faint and pushed off the text column so it never competes with copy. */
+.login-visual-mark {
+  position: absolute;
+  right: -150px;
+  bottom: -120px;
+  width: 440px;
+  height: 440px;
+  opacity: 0.07;
+  filter: saturate(0.6);
+  pointer-events: none;
+}
+
+.login-page-prod .login-visual-inner {
+  position: relative;
+  z-index: 1;
+  max-width: 560px;
+}
+
+.login-page-prod .login-brand {
+  margin-bottom: 26px;
+}
+
+.login-eyebrow {
+  margin: 0;
+  font-size: var(--text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: rgba(238, 247, 236, 0.72);
+}
+
+.login-eyebrow-ink {
+  color: var(--brand-strong);
+}
+
+.login-page-prod .login-visual h1 {
+  max-width: 16ch;
+  margin-top: 12px;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.4vw, 46px);
+  font-weight: 700;
+  line-height: 1.06;
+  letter-spacing: -0.04em;
+  color: #f5f8ef;
+}
+
+.login-page-prod .login-lede {
+  max-width: 46ch;
+  margin-top: 16px;
+  font-size: var(--text-md);
+  line-height: 1.7;
+  color: rgba(238, 247, 236, 0.82);
+}
+
+.login-page-prod .login-highlights {
+  gap: 14px;
+  margin-top: 30px;
+}
+
+.login-page-prod .login-highlights li {
+  align-items: flex-start;
+  gap: 12px;
+  font-size: var(--text-xs);
+  line-height: 1.6;
+  color: rgba(238, 247, 236, 0.8);
+}
+
+.login-point-icon {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(233, 242, 228, 0.18);
+  background: rgba(233, 242, 228, 0.1);
+  color: #d3e9d7;
+}
+
+.login-page-prod .login-highlights strong {
+  display: block;
+  font-size: var(--text-sm);
+  font-weight: 650;
+  color: #f3f8ee;
+}
+
+.login-point-text {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--text-xs);
+  color: rgba(238, 247, 236, 0.78);
+}
+
+.login-trust {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  max-width: 42ch;
+  margin-top: 30px;
+  padding-top: 18px;
+  border-top: 1px solid rgba(233, 242, 228, 0.16);
+  font-size: var(--text-xs);
+  line-height: 1.55;
+  color: rgba(238, 247, 236, 0.78);
+}
+
+.login-trust svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: #bcdcc4;
+}
+
+.login-page-prod .login-panel {
+  align-items: center;
+  padding: clamp(28px, 4vw, 56px) clamp(20px, 4vw, 48px);
+  background:
+    radial-gradient(32rem 22rem at 108% -8%, rgba(47, 125, 91, 0.07), transparent 62%),
+    var(--canvas);
+}
+
+.login-auth {
+  width: min(430px, 100%);
+  animation: login-rise 0.32s ease-out both;
+}
+
+.login-auth-head h2 {
+  margin-top: 8px;
+  font-family: var(--font-display);
+  font-size: var(--text-4xl);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.035em;
+}
+
+.login-auth-head p {
+  max-width: 44ch;
+  margin-top: 8px;
+  font-size: var(--text-sm);
+  line-height: 1.65;
+  /* Secondary, not muted: 13-14px on the pale canvas needs 4.5:1. */
+  color: var(--text-secondary);
+}
+
+.login-auth .login-session-notice,
+.login-auth .session-notice {
+  margin-bottom: 12px;
+}
+
+.login-auth-help {
+  margin-top: 14px;
+  font-size: var(--text-2xs);
+  line-height: 1.6;
+  color: var(--text-secondary);
+}
+
+/* Clerk renders the only card on this page; strip its header so the portal's
+   own heading is the single H2 the user reads. Clerk puts the card and its
+   footer in two siblings, so the wrapper owns the surface and the inner card
+   is flattened to avoid a second slab. */
+.login-page-prod .login-clerk-root {
+  width: 100%;
+  margin-top: 22px;
+}
+
+.login-page-prod .login-clerk-card-box {
+  width: 100%;
+  padding: 22px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  background: var(--surface);
+  box-shadow: 0 30px 70px -58px rgba(20, 34, 27, 0.55);
+}
+
+.login-page-prod .cl-card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.login-page-prod .cl-footer {
+  margin: 0;
+  padding: 14px 0 0;
+  border: 0;
+  border-top: 1px solid var(--border);
+  background: transparent;
+}
+
+.login-page-prod .login-clerk-header {
+  display: none;
+}
+
+.login-page-prod .login-clerk-social {
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  border-color: var(--border-strong);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+.login-page-prod .login-clerk-label {
+  font-size: var(--text-xs);
+  font-weight: 650;
+  color: var(--text-secondary);
+}
+
+.login-page-prod .login-clerk-input {
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  border-color: var(--border-strong);
+  font-size: var(--text-sm);
+  background: #fff;
+}
+
+.login-page-prod .login-clerk-input:focus,
+.login-page-prod .login-clerk-input:focus-visible {
+  border-color: var(--brand);
+  box-shadow: 0 0 0 3px rgba(47, 125, 91, 0.16);
+  outline: none;
+}
+
+.login-page-prod .login-clerk-submit {
+  min-height: 44px;
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: 650;
+  background: linear-gradient(180deg, var(--brand), var(--brand-strong));
+  box-shadow: 0 12px 26px -18px rgba(31, 96, 68, 0.9);
+}
+
+.login-page-prod .login-clerk-submit:hover {
+  background: linear-gradient(180deg, #348a64, #1c573e);
+}
+
+.login-page-prod .login-clerk-footer {
+  padding-top: 2px;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.login-page-prod .cl-dividerText {
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.login-page-prod .login-clerk-link {
+  color: var(--brand-strong);
+  font-weight: 650;
+}
+
+.login-page-prod .login-clerk-error,
+.login-page-prod .cl-formFieldErrorText {
+  font-size: var(--text-xs);
+  /* Clerk's default red is ~3.8:1 on white; 13px copy needs 4.5:1. */
+  color: #b3261e;
+}
+
+.login-page-prod .login-clerk-alert-text {
+  font-size: var(--text-xs);
+}
+
+@keyframes login-rise {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .login-auth {
+    animation: none;
+  }
+}
+
+@media (max-width: 1024px) {
+  .login-page-prod {
+    grid-template-columns: 1fr;
+    grid-template-rows: auto auto;
+    align-content: start;
+  }
+
+  .login-page-prod .login-visual {
+    padding: 34px 26px 38px;
+    align-items: flex-start;
+  }
+
+  .login-visual-mark {
+    display: none;
+  }
+
+  .login-page-prod .login-visual::after {
+    display: none;
+  }
+
+  .login-page-prod .login-brand {
+    margin-bottom: 18px;
+  }
+
+  .login-page-prod .login-visual h1 {
+    max-width: 22ch;
+    font-size: var(--text-5xl);
+  }
+
+  .login-page-prod .login-lede {
+    max-width: 62ch;
+    font-size: var(--text-sm);
+  }
+
+  .login-page-prod .login-highlights {
+    display: none;
+  }
+
+  .login-page-prod .login-trust {
+    margin-top: 20px;
+    padding-top: 14px;
+  }
+
+  .login-page-prod .login-panel {
+    align-items: flex-start;
+    padding: 24px 20px 56px;
+  }
+}
+
+@media (max-width: 760px) {
+  .login-page-prod .login-visual {
+    padding: 26px 20px 28px;
+  }
+
+  .login-page-prod .login-visual h1 {
+    max-width: 19ch;
+    font-size: var(--text-4xl);
+  }
+
+  .login-page-prod .login-lede {
+    display: none;
+  }
+
+  .login-page-prod .login-trust {
+    margin-top: 16px;
+    font-size: var(--text-2xs);
+  }
+
+  .login-page-prod .login-panel {
+    padding: 18px 18px 48px;
+  }
+
+  .login-auth-head h2 {
+    font-size: var(--text-3xl);
+  }
+
+  .login-page-prod .login-clerk-root {
+    margin-top: 16px;
+  }
+
+  .login-page-prod .login-clerk-card-box {
+    padding: 16px 15px;
+    border-radius: var(--radius-lg);
+  }
+}

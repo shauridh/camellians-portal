@@ -18,6 +18,7 @@
     "release:frontend": "npm run release:check-backend && npm run build"
   },
   "dependencies": {
+    "@clerk/localizations": "^4.24.1",
     "@clerk/react": "^6.18.1",
     "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
     "convex": "^1.47.0",

@@ -43,6 +43,24 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
   semi-transparan di atas latar kaca/aurora lalu menghitung rasio WCAG. Dipakai untuk menghasilkan
   laporan 48 label.
 
+### Diubah (tampilan login)
+
+- **Layar masuk dirombak jadi satu panel merek dan satu permukaan form.** Panel kiri memakai
+  eyebrow, judul 46px, satu paragraf 15px, tiga poin berikon (kas, limbah, data rumah), dan baris
+  kepercayaan; latar hijau dengan bunga camellia sebagai watermark 7% yang tidak menabrak teks.
+  Panel kanan memuat eyebrow “Akun warga”, judul tunggal, lalu kartu form. Sebelumnya ada tiga judul
+  bersaing (“Akses warga…”, “Masuk ke portal”, “Sign in to Camellians”) dan kartu di dalam kartu.
+- **Clerk memakai bahasa Indonesia** lewat `@clerk/localizations` (`idID`) ditambah empat placeholder
+  field yang belum ada di locale itu, jadi tombol dan pesan galat tidak lagi campur bahasa.
+- **Kartu Clerk dipadatkan**: header bawaan disembunyikan (judul portal yang jadi H2 tunggal), kartu
+  dan footer-nya disatukan oleh satu wrapper bersudut 20px, dan tombol/input 44px mengikuti token
+  radius serta gradien tombol utama portal.
+- **Kontras diperbaiki**: teks bantuan 12–14px memakai `--text-secondary` (7,5:1) alih-alih muted
+  (4,05:1), dan pesan galat Clerk diberi merah `#b3261e` (6,4:1) menggantikan `#ef4444` (3,8:1).
+- **Responsif**: dua kolom sampai 1024px, lalu satu kolom dengan panel merek ringkas (judul 28px,
+  poin disembunyikan, baris kepercayaan tetap); kartu form menjadi selebar layar dengan padding 16px.
+- Potret layar baru: `qa/login-desktop.png`, `qa/login-mobile.png`, `qa/login-error-desktop.png`.
+
 ### Ditambahkan (login Clerk)
 
 - **Login dipindahkan ke Clerk**: portal memakai `@clerk/react` + `ConvexProviderWithClerk`, dan backend
