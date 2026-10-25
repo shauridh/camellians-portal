@@ -4,6 +4,7 @@ import { ChevronRight, Sparkles } from "lucide-react";
 import { usePortal } from "./portal";
 import { activeNav, navForRole } from "./nav";
 import { Avatar, Badge } from "../components/ui";
+import { AccountMenu } from "../components/AccountMenu";
 import { BrandMark } from "../components/BrandMark";
 import { NotificationBell } from "../components/NotificationBell";
 import { OfflineNotice } from "../components/OfflineNotice";
@@ -101,13 +102,7 @@ export function PortalLayout() {
               </Badge>
             ) : null}
             <span className="today">{formatDateLong(todayISO())}</span>
-            <Link to="/profil" className="account-trigger" aria-label="Buka profil saya">
-              <Avatar name={user?.name ?? "Warga"} size={34} />
-              <span>
-                <strong>{user?.name}</strong>
-                <small>{user?.role === "admin" ? "Pengurus" : "Warga"}</small>
-              </span>
-            </Link>
+            <AccountMenu />
           </div>
         </header>
 
@@ -125,9 +120,7 @@ export function PortalLayout() {
           <div className="mobile-bar-actions">
             <NotificationBell />
             {mode === "preview" ? <span className="live-dot">Preview</span> : null}
-            <Link to="/profil" className="mobile-avatar" aria-label="Buka profil saya">
-              <Avatar name={user?.name ?? "Warga"} size={30} />
-            </Link>
+            <AccountMenu compact />
           </div>
         </header>
 

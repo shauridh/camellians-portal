@@ -24,3 +24,12 @@ coverage/
 
 # Local production env (Vercel sets these itself)
 .env.production
+
+# Video project build output (HyperFrames)
+video/.venv/
+video/.hyperframes/
+video/.inspect/
+video/renders/
+video/.check.json
+video/.vo-lines.json
+video/.vo-durations.json

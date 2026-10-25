@@ -27,6 +27,13 @@ function query<Result>(name: string) {
   return makeFunctionReference<"query", NoArgs, Result>(name);
 }
 
+function queryWithArgs<Result, A extends Args>(name: string) {
+  return makeFunctionReference<"query", A, Result>(name);
+}
+
+/** Akun pengurus yang sedang di mode warga meminta cakupan data rumah sendiri. */
+type ScopeArgs = { asWarga: boolean };
+
 function mutation<Result = void>(name: string) {
   return makeFunctionReference<"mutation", Args, Result>(name);
 }
@@ -52,12 +59,12 @@ export const apiRefs = {
   reviewClaim: mutation("households:review"),
   saveFamily: mutation("households:saveFamily"),
   saveVehicles: mutation("households:saveVehicles"),
-  kasList: query<KasTransaction[]>("kas:list"),
+  kasList: queryWithArgs<KasTransaction[], ScopeArgs>("kas:list"),
   kasCreate: mutation("kas:create"),
   kasRemove: mutation("kas:remove"),
   kasPay: mutation("kas:pay"),
   kasStatus: mutation("kas:setStatus"),
-  deposits: query<WasteDeposit[]>("waste:deposits"),
+  deposits: queryWithArgs<WasteDeposit[], ScopeArgs>("waste:deposits"),
   leaderboard: query<LeaderboardEntry[]>("waste:leaderboard"),
   depositCreate: mutation("waste:createDeposit"),
   wasteSale: mutation("waste:recordSale"),

@@ -5,7 +5,7 @@ import {
   type PortalActions,
   type PortalValue,
 } from "../app/portal";
-import { ADMIN_ONLY_MESSAGE, canManage } from "../domain/access";
+import { ADMIN_ONLY_MESSAGE, canManage, effectiveRole } from "../domain/access";
 import { ageOn, householdAddress, householdVehicles, normalizeBlocks } from "../domain/households";
 import { paymentNoteForStatus } from "../domain/kas";
 import { isPollOpen, voteOf } from "../domain/polls";
@@ -24,6 +24,7 @@ import type {
   Poll,
   Role,
   User,
+  ViewMode,
   WasteDeposit,
 } from "../types";
 import { createSeed } from "./seed";
@@ -61,6 +62,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
     Object.fromEntries(seed.users.map((user) => [user.email, "camellian123"])),
   );
   const [currentUserId, setCurrentUserId] = useState<string | null>("u-warga");
+  const [viewMode, setViewModeState] = useState<ViewMode>("pengurus");
   const [kas, setKas] = useState<KasTransaction[]>(seed.kas);
   const [deposits, setDeposits] = useState<WasteDeposit[]>(seed.deposits);
   const [settings, setSettings] = useState<AppSettings>(seed.settings);
@@ -69,7 +71,12 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const [gallery, setGallery] = useState<GalleryItem[]>(seed.gallery);
   const [polls, setPolls] = useState<Poll[]>(seed.polls);
 
-  const user = users.find((candidate) => candidate.id === currentUserId) ?? null;
+  const account = users.find((candidate) => candidate.id === currentUserId) ?? null;
+  const isAdminAccount = account?.role === "admin";
+  // `user.role` mengikuti mode, jadi seluruh gerbang izin yang sudah ada
+  // (nav, tombol, aksi) ikut berpindah tanpa aturan ganda.
+  const mode: ViewMode = isAdminAccount ? viewMode : "warga";
+  const user = account ? { ...account, role: effectiveRole(account.role, mode) } : null;
 
   function requireAdmin(): User {
     if (!canManage(user?.role)) throw new Error(ADMIN_ONLY_MESSAGE);
@@ -96,6 +103,10 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   }
 
   const actions: PortalActions = {
+    setViewMode(next) {
+      if (!isAdminAccount) return;
+      setViewModeState(next);
+    },
     signInAs(role: Role) {
       const match =
         role === "admin"
@@ -103,9 +114,13 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
           : users.find((candidate) => candidate.id === "u-warga") ??
             users.find((candidate) => candidate.role === "warga");
       setCurrentUserId(match?.id ?? null);
+      setViewModeState(role === "admin" ? "pengurus" : "warga");
     },
     signInAsUser(id) {
-      if (users.some((candidate) => candidate.id === id)) setCurrentUserId(id);
+      const match = users.find((candidate) => candidate.id === id);
+      if (!match) return;
+      setCurrentUserId(match.id);
+      setViewModeState(match.role === "admin" ? "pengurus" : "warga");
     },
     signOut() {
       setCurrentUserId(null);
@@ -794,6 +809,8 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const value = useMemo<PortalValue>(
     () => ({
       mode: "preview",
+      viewMode: mode,
+      isAdminAccount,
       user,
       users,
       accounts: users.map((candidate) => ({
@@ -817,7 +834,22 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
       leaderboard,
       actions,
     }),
-    [actions, agenda, deposits, gallery, households, leaderboard, polls, posts, settings, user, users, visibleKas],
+    [
+      actions,
+      agenda,
+      deposits,
+      gallery,
+      households,
+      isAdminAccount,
+      leaderboard,
+      mode,
+      polls,
+      posts,
+      settings,
+      user,
+      users,
+      visibleKas,
+    ],
   );
 
   return <PortalContext.Provider value={value}>{children}</PortalContext.Provider>;

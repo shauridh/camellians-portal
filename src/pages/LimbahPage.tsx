@@ -194,7 +194,9 @@ export function LimbahPage({ embedded = false }: { embedded?: boolean }) {
   }
 
   function openDepositForm() {
-    setFormHouseholdId(user?.householdId ?? sortedHouseholds[0]?.id ?? "");
+    // Pengurus mencatat setoran milik warga lain, jadi rumah penyetor dipilih
+    // sadar; rumah sendiri hanya terisi otomatis di mode warga.
+    setFormHouseholdId(isAdmin ? "" : (user?.householdId ?? sortedHouseholds[0]?.id ?? ""));
     setDate(todayISO());
     setMinyakValue("");
     setMinyakUnit("ml");

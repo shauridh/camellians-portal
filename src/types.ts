@@ -1,5 +1,12 @@
 export type Role = "admin" | "warga";
 
+/**
+ * Warga yang ditugaskan menjadi pengurus tetap punya dua sisi: urusan rumah
+ * sendiri dan urusan cluster. Mode hanya mengubah tampilan; peran akun di
+ * database tidak berubah.
+ */
+export type ViewMode = "warga" | "pengurus";
+
 export interface Resident {
   id: string;
   name: string;

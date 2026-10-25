@@ -13,7 +13,25 @@ import { Button } from "../components/ui";
 import { markSignOutRequested } from "./session";
 import { queueFailedWrites } from "./actionQueue";
 import { setWriteRunner } from "./writeQueue";
-import type { Role, User } from "../types";
+import type { Role, User, ViewMode } from "../types";
+
+/** Pilihan mode bertahan di perangkat ini per akun, bukan di server. */
+const VIEW_MODE_KEY = "camellian:view-mode";
+
+function viewModeKey(accountId: string): string {
+  return `${VIEW_MODE_KEY}:${accountId}`;
+}
+
+function readViewMode(accountId: string): ViewMode {
+  try {
+    return window.localStorage.getItem(viewModeKey(accountId)) === "warga"
+      ? "warga"
+      : "pengurus";
+  } catch {
+    // Mode privat atau penyimpanan diblokir: mulai dari mode pengurus.
+    return "pengurus";
+  }
+}
 
 function ProfileSplash({ label }: { label: string }) {
   return (
@@ -160,6 +178,16 @@ function HouseholdStep({ onSkip }: { onSkip: () => void }) {
 
 function PortalDataProvider({ me, children }: { me: User; children: ReactNode }) {
   const { signOut: clerkSignOut } = useClerk();
+  const [viewMode, setViewModeState] = useState<ViewMode>(() => readViewMode(me.id));
+  const isAdminAccount = me.role === "admin";
+  const mode: ViewMode = isAdminAccount ? viewMode : "warga";
+  // `user.role` mengikuti mode sehingga semua gerbang izin yang sudah ada ikut
+  // berpindah: mode warga mengembalikan pengalaman warga, bukan setengah admin.
+  const user = useMemo<User>(
+    () => (isAdminAccount && mode === "warga" ? { ...me, role: "warga" as const } : me),
+    [isAdminAccount, me, mode],
+  );
+  const scopedQuery = useMemo(() => ({ asWarga: mode === "warga" }), [mode]);
 
   const households = useQuery(apiRefs.households);
   const householdSave = useMutation(apiRefs.householdSave);
@@ -174,8 +202,10 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
   const accounts = useQuery(apiRefs.accounts, me.role === "admin" ? {} : "skip");
   const settings = useQuery(apiRefs.settings);
 
-  const kas = useQuery(apiRefs.kasList);
-  const deposits = useQuery(apiRefs.deposits);
+  // Mode warga pada akun pengurus memakai cakupan data warga: mutasi rumah
+  // sendiri, bukan seluruh cluster. Server yang menyaring, bukan tampilan.
+  const kas = useQuery(apiRefs.kasList, scopedQuery);
+  const deposits = useQuery(apiRefs.deposits, scopedQuery);
   const leaderboard = useQuery(apiRefs.leaderboard);
   const posts = useQuery(apiRefs.infoList);
   const agenda = useQuery(apiRefs.agendaList);
@@ -209,6 +239,15 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
 
   const actions = useMemo<PortalActions>(
     () => ({
+      setViewMode: (next) => {
+        if (!isAdminAccount) return;
+        setViewModeState(next);
+        try {
+          window.localStorage.setItem(viewModeKey(me.id), next);
+        } catch {
+          // Pilihan tetap berlaku selama sesi ini walau tidak dapat disimpan.
+        }
+      },
       // Production accounts are created through the Convex Auth login form,
       // so the role-switch helper is intentionally a no-op here.
       signInAs: (_role: Role) => undefined,
@@ -437,6 +476,8 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
       saveVehicles,
       settingsSave,
       clerkSignOut,
+      isAdminAccount,
+      me.id,
       wasteSale,
     ],
   );
@@ -477,7 +518,9 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
   const value = useMemo<PortalValue>(
     () => ({
       mode: "production",
-      user: me,
+      viewMode: mode,
+      isAdminAccount,
+      user,
       users: admins ?? [me],
       accounts: accounts ?? [],
       loading,
@@ -503,11 +546,14 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
       households,
       kas,
       leaderboard,
+      isAdminAccount,
       loading,
       me,
+      mode,
       polls,
       posts,
       settings,
+      user,
     ],
   );
 

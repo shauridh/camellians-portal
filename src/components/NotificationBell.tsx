@@ -92,9 +92,7 @@ export function NotificationBell() {
                       </span>
                       <span className="birthday-text">
                         <strong>{entry.name}</strong>
-                        <small>
-                          {entry.address} · genap {entry.age} tahun
-                        </small>
+                        <small>{entry.address}</small>
                       </span>
                       <span className="birthday-when">
                         <strong>Hari ini</strong>
@@ -112,7 +110,6 @@ export function NotificationBell() {
                       </span>
                       <span className="birthday-when">
                         <strong>{moment.daysUntil} hari lagi</strong>
-                        <small>genap {moment.age} th</small>
                       </span>
                     </li>
                   ))}

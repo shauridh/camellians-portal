@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Household, KasTransaction, Poll, WasteDeposit } from "../types";
-import { assertOwnerOrAdmin, canManage } from "./access";
+import { assertOwnerOrAdmin, canManage, effectiveRole } from "./access";
 import { cleanErrorMessage } from "./errors";
 import {
   categoryBreakdown,
@@ -518,6 +518,14 @@ describe("akses", () => {
     expect(canManage("admin")).toBe(true);
     expect(canManage("warga")).toBe(false);
     expect(canManage(null)).toBe(false);
+  });
+
+  it("pengurus di mode warga kehilangan alat pengurus tetapi tetap warga", () => {
+    expect(effectiveRole("admin", "pengurus")).toBe("admin");
+    expect(effectiveRole("admin", "warga")).toBe("warga");
+    expect(effectiveRole("warga", "warga")).toBe("warga");
+    expect(canManage(effectiveRole("admin", "warga"))).toBe(false);
+    expect(canManage(effectiveRole("admin", "pengurus"))).toBe(true);
   });
 
   it("warga hanya boleh mengubah data miliknya", () => {

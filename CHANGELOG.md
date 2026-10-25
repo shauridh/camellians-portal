@@ -4,6 +4,23 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
 
 ## [Unreleased]
 
+### Ditambahkan (mode warga/pengurus)
+
+- **Akun yang ditugaskan menjadi pengurus bisa berpindah mode** dari menu avatar: *Warga* atau
+  *Pengurus*. Pilihan tersimpan di perangkat per akun (`camellian:view-mode:<id>`) dan tidak mengubah
+  peran akun di database. `user.role` mengikuti mode, sehingga navigasi Setelan, tombol pengelolaan,
+  dan seluruh gerbang izin yang sudah ada ikut berpindah tanpa aturan ganda.
+- **Pemisahan tugas mengikuti mode**: di mode pengurus hanya ada pencatatan kas, verifikasi, catat
+  setoran, dan jual limbah — kartu *Bayar iuran* serta tombol setor mandiri disembunyikan. Di mode
+  warga, akun itu kembali mendapat bayar iuran dan setor limbah untuk rumahnya sendiri.
+- **Cakupan data mengikuti mode**: `kas:list` dan `waste:deposits` menerima argumen opsional
+  `asWarga` yang hanya mempersempit, sehingga pengurus di mode warga melihat mutasi dan setoran
+  rumahnya sendiri seperti warga biasa.
+- **Pembayaran iuran oleh akun pengurus**: `kas:pay` tidak lagi menolak peran admin; rumah yang
+  tertaut ke akun dipakai, dan akun tanpa rumah tetap ditolak.
+- **Umur tidak lagi ditampilkan pada ucapan ulang tahun**: beranda, panel notifikasi, dan daftar
+  ulang tahun di halaman Warga hanya menyebut nama, alamat, dan waktunya.
+
 ### Ditambahkan
 
 - **Antrean tulis offline**: mutasi produksi yang gagal karena koneksi (atau dipanggil saat offline)

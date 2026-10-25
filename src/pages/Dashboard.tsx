@@ -160,7 +160,8 @@ export function Dashboard() {
               <Wallet size={16} /> {isAdmin ? "Buka kas warga" : "Bayar iuran"}
             </Link>
             <Link to="/kas-limbah?tab=limbah&setor=1" className="papan-btn papan-btn-ghost">
-              <Recycle size={15} /> Setor limbah <ArrowRight size={15} />
+              <Recycle size={15} /> {isAdmin ? "Catat setoran" : "Setor limbah"}{" "}
+              <ArrowRight size={15} />
             </Link>
           </div>
           <div className="papan-summary">
@@ -305,7 +306,7 @@ export function Dashboard() {
           <div className="saldo-foot">
             <Link to="/kas-limbah?tab=kas">Rincian kas</Link>
             <Link to="/kas-limbah?tab=limbah">
-              Setor limbah <ArrowRight size={14} />
+              {isAdmin ? "Rincian limbah" : "Setor limbah"} <ArrowRight size={14} />
             </Link>
           </div>
         </Card>
@@ -439,10 +440,8 @@ export function Dashboard() {
               🎉 Selamat ulang tahun, {todaysBirthdays.map((entry) => entry.name).join(", ")}!
             </p>
             <p>
-              {todaysBirthdays
-                .map((entry) => `${entry.name} (${entry.address}) genap ${entry.age} tahun`)
-                .join(" · ")}
-              . Warga Cluster Camellia mengucapkan semoga sehat dan bahagia selalu.
+              {todaysBirthdays.map((entry) => `${entry.name} (${entry.address})`).join(" · ")}.
+              Warga Cluster Camellia mengucapkan semoga sehat dan bahagia selalu.
             </p>
           </div>
           <span className="birthday-confetti" aria-hidden="true">
@@ -863,7 +862,7 @@ export function Dashboard() {
               <Wallet size={16} /> {isAdmin ? "Kas warga" : "Bayar iuran"}
             </Link>
             <Link to="/kas-limbah?tab=limbah&setor=1" className="home-fab-btn home-fab-secondary">
-              <Recycle size={15} /> Setor limbah
+              <Recycle size={15} /> {isAdmin ? "Catat setoran" : "Setor limbah"}
             </Link>
           </div>
         ) : null}

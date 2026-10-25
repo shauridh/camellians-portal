@@ -686,7 +686,6 @@ export function WargaPage() {
                   <strong>
                     {moment.daysUntil === 0 ? "Hari ini" : `${moment.daysUntil} hari lagi`}
                   </strong>
-                  <small>ke-{moment.age}</small>
                 </span>
               </li>
             ))}

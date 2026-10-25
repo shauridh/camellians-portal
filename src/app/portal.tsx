@@ -14,6 +14,7 @@ import type {
   Poll,
   Role,
   User,
+  ViewMode,
   WasteDeposit,
 } from "../types";
 
@@ -141,6 +142,8 @@ export interface PollInput {
 }
 
 export interface PortalActions {
+  /** Hanya akun pengurus yang boleh berpindah mode. */
+  setViewMode: (mode: ViewMode) => void;
   signInAs: (role: Role) => void;
   signInAsUser?: (id: string) => void;
   signOut: () => void;
@@ -175,6 +178,13 @@ export interface PortalActions {
 
 export interface PortalValue {
   mode: "preview" | "production";
+  /**
+   * Mode tampilan yang sedang aktif. `user.role` sudah mengikuti mode ini,
+   * sehingga gerbang izin yang membaca `user.role` otomatis benar.
+   */
+  viewMode: ViewMode;
+  /** Akun ini memang pengurus di database, terlepas dari mode tampilan. */
+  isAdminAccount: boolean;
   user: User | null;
   users: User[];
   /** Semua akun terdaftar; hanya berisi data admin di mode preview. */

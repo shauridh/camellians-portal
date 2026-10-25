@@ -5,7 +5,6 @@ import {
   Check,
   Home,
   KeyRound,
-  LogOut,
   Mail,
   Pencil,
   Phone,
@@ -400,11 +399,6 @@ export function ProfilPage() {
               </li>
             </ul>
           </div>
-        </div>
-        <div className="profile-hero-actions">
-          <Button variant="secondary" size="sm" onClick={() => actions.signOut()}>
-            <LogOut size={15} /> Keluar
-          </Button>
         </div>
       </section>
 

@@ -10,12 +10,14 @@ function round2(value: number): number {
 }
 
 export const deposits = query({
-  args: {},
-  handler: async (ctx) => {
+  // Pengurus di mode warga melihat setoran rumahnya sendiri; `asWarga` hanya
+  // mempersempit cakupan, tidak menambah hak akses.
+  args: { asWarga: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
     const { profile } = await requireProfile(ctx);
     const householdId = profile.householdId;
     const rows =
-      profile.role === "admin"
+      profile.role === "admin" && !args.asWarga
         ? await ctx.db.query("deposits").withIndex("by_date").order("desc").take(500)
         : householdId
           ? await ctx.db

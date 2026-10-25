@@ -19,12 +19,14 @@ function monthLabel(period: string): string {
 }
 
 export const list = query({
-  args: {},
-  handler: async (ctx) => {
+  // `asWarga` hanya dapat mempersempit: akun pengurus yang sedang di mode warga
+  // melihat mutasi rumahnya sendiri seperti warga biasa.
+  args: { asWarga: v.optional(v.boolean()) },
+  handler: async (ctx, args) => {
     const { profile } = await requireProfile(ctx);
     const rows = await ctx.db.query("kas").withIndex("by_date").order("desc").take(1000);
 
-    if (profile.role === "admin") {
+    if (profile.role === "admin" && !args.asWarga) {
       return rows.map((row) => ({ ...row, id: row._id }));
     }
 
@@ -140,9 +142,8 @@ export const pay = mutation({
   handler: async (ctx, args) => {
     const { userId, profile } = await requireProfile(ctx);
     if (!(await claimWriteKey(ctx, userId, "kas.pay", args.clientKey))) return;
-    if (profile.role === "admin") {
-      throw new Error("Pembayaran iuran dilakukan dari akun warga.");
-    }
+    // Pengurus yang juga tinggal di cluster membayar dari mode warga, memakai
+    // rumah yang tertaut ke akunnya. Akun tanpa rumah tetap ditolak di bawah.
     if (!profile.householdId) throw new Error("Akun Anda belum terhubung ke rumah.");
     if (!/^\d{4}-\d{2}$/.test(args.period)) throw new Error("Periode iuran tidak valid.");
 

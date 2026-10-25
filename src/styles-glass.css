@@ -3949,3 +3949,141 @@ body::after {
     border-radius: var(--radius-lg);
   }
 }
+
+/* Menu akun dari avatar: pemicu berupa <button>, bukan lagi tautan ke /profil. */
+button.account-trigger,
+button.mobile-avatar {
+  font: inherit;
+  color: inherit;
+}
+
+button.mobile-avatar {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.account-trigger:focus-visible,
+button.mobile-avatar:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.account-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.account-sheet-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid var(--border);
+}
+
+.account-sheet-head > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-sheet-role {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: var(--text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--brand-strong);
+}
+
+.account-sheet-head strong {
+  font-size: var(--text-lg);
+  font-weight: 650;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+}
+
+.account-sheet-head small {
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.account-sheet-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+  color: inherit;
+  text-decoration: none;
+}
+
+.account-sheet-link:hover {
+  border-color: var(--border-strong);
+  background: var(--surface-muted);
+}
+
+.account-sheet-link:focus-visible {
+  outline: 2px solid var(--brand);
+  outline-offset: 2px;
+}
+
+.account-sheet-link span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  font-size: var(--text-sm);
+  font-weight: 650;
+}
+
+.account-sheet-link small {
+  font-size: var(--text-2xs);
+  font-weight: 450;
+  color: var(--text-muted);
+}
+
+/* Sakelar mode untuk akun yang ditugaskan menjadi pengurus. */
+.account-mode {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-muted);
+}
+
+.account-mode-title {
+  font-size: var(--text-2xs);
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.account-mode .seg {
+  display: flex;
+  width: 100%;
+  flex-wrap: nowrap;
+}
+
+.account-mode .seg-item {
+  flex: 1;
+  justify-content: center;
+}
+
+.account-mode-hint {
+  font-size: var(--text-2xs);
+  line-height: 1.55;
+  color: var(--text-muted);
+}
