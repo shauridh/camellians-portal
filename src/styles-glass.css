@@ -3811,6 +3811,31 @@ body::after {
   font-weight: 650;
 }
 
+/*
+ * Tautan “Daftar/Masuk” bawaan Clerk menunjuk Account Portal
+ * (`accounts.<domain>`) yang tidak pernah mendapat sertifikat, jadi diganti
+ * tautan internal di panel. Footer Clerk disembunyikan agar tidak ada dua tautan.
+ */
+.login-page-prod .login-clerk-footer-hidden {
+  display: none;
+}
+
+.login-page-prod .login-auth-switch {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-secondary);
+}
+
+.login-page-prod .login-auth-switch a {
+  color: var(--brand-strong);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.login-page-prod .login-auth-switch a:hover {
+  text-decoration: underline;
+}
+
 .login-page-prod .login-clerk-error,
 .login-page-prod .cl-formFieldErrorText {
   font-size: var(--text-xs);

@@ -179,7 +179,11 @@ Untuk production, langkah 1 dan 2 tetap wajib dijalankan berurutan sebelum hosti
 
 **Live sejak 25 Okt 2026: `https://camellians.vercel.app`** — project Vercel `camellians`
 (team `ridhos-projects-6184eb40`), backend `kindred-impala-102`,
-`SITE_URL=https://camellians.vercel.app`.
+`SITE_URL=https://camellians.vercel.app`. Domain utama: **`https://camellians.my.id`** — record A di
+sumopod sudah diverifikasi Vercel (`Valid Configuration … verified for project camellians`) dan origin
+itu melayani aplikasi (HTTP 200, sertifikat valid, asset/manifest/route SPA 200). `www.camellians.my.id`
+ditambahkan ke project yang sama dan redirect 308 ke apex lewat aturan `host` di `vercel.json` — berlaku
+pada deployment berikutnya. Frontend API Clerk production nanti di `clerk.camellians.my.id`.
 
 1. **Buat deployment Convex production + push backend.**
    ```sh
@@ -187,6 +191,60 @@ Untuk production, langkah 1 dan 2 tetap wajib dijalankan berurutan sebelum hosti
    ```
    Catat URL `https://<nama>.convex.cloud` yang tercetak. Schema 0.4.0 tidak butuh migrasi data.
 2. **Siapkan auth production (Clerk).** Backend memverifikasi JWT Clerk:
+
+   **Status 25 Okt 2026 — production aktif.** `clerk.camellians.my.id` (CNAME ke
+   `frontend-api.clerk.services`) sudah melayani `/v1/environment` 200; kunci `pk_live_…` terpasang di
+   env Vercel Production; `CLERK_JWT_ISSUER_DOMAIN=https://clerk.camellians.my.id` dan
+   `SITE_URL=https://camellians.my.id` terpasang di Convex `kindred-impala-102`; deploy
+   `npm run build` lewat Vercel lulus. Terverifikasi di peramban: halaman login memuat Clerk dari
+   `clerk.camellians.my.id`, badge “Development mode” hilang, dan kirim email tak terdaftar
+   menghasilkan “Kami tidak dapat menemukan akun dengan detail tersebut.”
+   **Login production terbukti end-to-end (25 Okt 2026).** `ridhoshaumil@gmail.com` mendaftar lewat
+   `/daftar`, lalu dashboard memuat normal. Bukti dari jaringan dan data:
+   - `POST /v1/client/sessions/<sess>/tokens/convex` → 200, artinya Clerk mencetak JWT dari template
+     bernama `convex` (jadi template itu memang ada di instans production).
+   - `clerkUsers` mendapat baris baru `subject=user_3LBDddttviD4XfnhcOm1hzsF1Nx` →
+     `userId=md79tk3k9w1aae5gmbrbrkdm858gy6wh`, yaitu **userId lama**. `profiles:ensure` berjalan
+     (mutation terautentikasi, jadi token diverifikasi Convex) dan menyambung ulang lewat indeks
+     `email`, bukan membuat profil baru.
+   - Tabel `profiles` tetap 2 baris; baris `ridhoshaumil@gmail.com` masih `_creationTime` lama
+     (1792905186099) dengan peran `warga`, dan `username` terisi `ridhoshaumil` oleh patch `ensure`.
+   Peran `admin` juga terbawa: `wargacamellia@gmail.com` didaftarkan di production dan menghasilkan
+   `clerkUsers` baru `subject=user_3LBDxk9t16XUGtflnMQYScZPlvF` →
+   `userId=md7bd6ha1bc8v9qndrc23b1n6s8gz4w1` (userId pengurus yang lama). Baris `profiles` untuk
+   akun itu tetap `role: "admin"`, unit `Pengurus Cluster Camellia`, dan tabel tetap 2 baris.
+   Catatan kebersihan: subject instans development (`user_3LAwu…`) masih memetakan ke userId yang
+   sama; boleh dihapus dari `clerkUsers` setelah instans dev tidak dipakai lagi.
+
+   **Dua penghalang onboarding di production (ditemukan 25 Okt 2026).**
+   1. Tautan *Daftar* bawaan `<SignIn>` diarahkan Clerk ke Account Portal
+      `https://accounts.camellians.my.id/…`, yang tidak pernah mendapat sertifikat: halaman Clerk
+      Domains hanya memuat **Frontend API** (`clerk`, SSL issued) dan **Email** (3/3), tanpa baris
+      Account Portal maupun tombol *Deploy certificates* untuk `accounts`. CNAME `accounts` →
+      `accounts.clerk.services` sudah ditambahkan dan resolve global, tetapi `openssl s_client
+      -servername accounts.camellians.my.id` tetap `handshake failure` (alert 40) dan HTTP `:80`
+      menjawab `error code: 1001`, sementara `clerk.` bersertifikat `CN=clerk.camellians.my.id`.
+      Percobaan `signUpUrl="#/sign-up"` dan `routing="path"` dengan `signUpUrl="/daftar"` juga tidak
+      dipakai Clerk — ia tetap mentransfer ke portal.
+
+      **Yang dipakai sekarang:** form daftar dirender sendiri di `/daftar` (komponen `<SignUp>
+      routing="hash">`), dan tautan *Daftar/Masuk* dibuat manual di panel dengan `<Link>` react-router;
+      footer bawaan Clerk disembunyikan lewat kelas `login-clerk-footer-hidden`. Jadi onboarding tidak
+      bergantung pada subdomain `accounts`. Redirect setelah daftar diatur `fallbackRedirectUrl="/"`
+      karena `/daftar` tidak punya route di portal (akan jatuh ke 404).
+   2. Tombol *Lanjutkan dengan Google* gagal di `accounts.google.com/signin/oauth/error`
+      (`invalid_request`: `Missing required parameter: client_id`). Koneksi social Google di instans
+      production aktif sebagai strategi tetapi client ID/secret OAuth-nya belum diisi. Keputusan
+      25 Okt 2026: strategi Google dimatikan dulu di Clerk Dashboard, sehingga tombolnya hilang dari
+      kartu login (daftar strategi dibaca Clerk dari instans, tanpa perlu deploy ulang).
+
+   **Pindah instans = user id baru.** Profil lama (`ridhoshaumil@gmail.com` sebagai warga,
+   `wargacamellia@gmail.com` sebagai pengurus) terikat ke subject instans development.
+   `profiles:ensure` memakai ulang baris `users` lama lewat indeks `email` saat subject baru belum
+   punya pemetaan `clerkUsers`, jadi peran dan riwayat rumah tetap menempel selama warga masuk dengan
+   alamat email yang sama.
+
+   Backend memverifikasi JWT Clerk:
    ```sh
    npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<app>.clerk.accounts.dev --prod
    ```
@@ -199,10 +257,29 @@ Untuk production, langkah 1 dan 2 tetap wajib dijalankan berurutan sebelum hosti
    **Clerk production butuh domain milik sendiri.** Clerk menerbitkan hostname `clerk.<domain>` yang
    harus diarahkan lewat CNAME ke `frontend-api.clerk.services`; `*.vercel.app` tidak bisa dipakai
    karena zona DNS-nya milik Vercel. Akibatnya kunci `pk_live_…` yang dibuat untuk
-   `clerk.camellians.vercel.app` gagal dimuat (“Memeriksa sesi warga…” berhenti di splash). Urutan
-   yang benar: pasang domain kustom di Vercel (mis. `camellians.id`) → `clerk deploy` dengan domain
-   itu → tambah CNAME `clerk.camellians.id` → perbarui `VITE_CLERK_PUBLISHABLE_KEY` (`pk_live_…`) dan
-   `CLERK_JWT_ISSUER_DOMAIN` pada Convex production ke `https://clerk.camellians.id`.
+   `clerk.camellians.vercel.app` gagal dimuat (“Memeriksa sesi warga…” berhenti di splash).
+
+   **Rencana yang dipakai: `camellians.my.id` (DNS di sumopod.com).** Aplikasi pindah ke domain itu,
+   jadi Clerk memakai root domain yang sama dan sesi jalan lintas subdomain (`clerk.` / `accounts.`).
+   Domain `camellians.my.id` sudah ditambahkan ke project Vercel `camellians`; record berikut dipasang
+   di sumopod:
+
+   | Tujuan | Tipe | Nama | Nilai |
+   | --- | --- | --- | --- |
+   | Aplikasi | A | `@` | `216.198.79.1` dan `64.29.17.1` |
+   | Aplikasi (`www`) | CNAME | `www` | `cname.vercel-dns.com` |
+   | Frontend API Clerk | CNAME | `clerk` | `frontend-api.clerk.services` |
+   | Account portal Clerk | CNAME | `accounts` | `accounts.clerk.services` |
+
+   Record MX/SPF/DKIM untuk email verifikasi **mengikuti yang tertulis di Clerk Dashboard → Domains**
+   (nilainya per-instans, jangan disalin dari dokumen ini). Jika DNS dikelola Cloudflare, record Clerk
+   harus mode *DNS only*, bukan *proxied*.
+
+   Urutan: pasang record Vercel → tunggu domain terverifikasi (`npx vercel domains verify camellians.my.id`)
+   — **selesai 25 Okt 2026** —
+   → di Clerk Dashboard ganti domain instans production menjadi `camellians.my.id` → tambahkan record
+   Clerk → tekan *Deploy certificates* → salin `pk_live_…` ke env Vercel dan
+   `npx convex env set CLERK_JWT_ISSUER_DOMAIN https://clerk.camellians.my.id --prod` → redeploy.
 3. **Gerbang backend-dulu terhadap production.**
    ```sh
    npm run release:check-backend:prod

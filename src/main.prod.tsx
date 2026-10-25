@@ -1,9 +1,9 @@
 import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter } from "react-router-dom";
+import { BrowserRouter, Link, useLocation } from "react-router-dom";
 import { ConvexReactClient, useConvexAuth } from "convex/react";
 import { ConvexProviderWithClerk } from "convex/react-clerk";
-import { ClerkProvider, SignIn, useAuth } from "@clerk/react";
+import { ClerkProvider, SignIn, SignUp, useAuth } from "@clerk/react";
 import { idID } from "@clerk/localizations";
 import { Recycle, ShieldCheck, UsersRound, Wallet } from "lucide-react";
 import { CamelliaGlyph } from "./components/BrandMark";
@@ -67,11 +67,45 @@ const LOGIN_POINTS = [
   },
 ] as const;
 
+/** Tampilan kartu Clerk dipakai bersama oleh form masuk dan form daftar. */
+const CLERK_APPEARANCE = {
+  variables: {
+    colorPrimary: "#2f7d5b",
+    borderRadius: "12px",
+    fontFamily: "var(--font)",
+    fontSize: "14px",
+  },
+  elements: {
+    rootBox: "login-clerk-root",
+    cardBox: "login-clerk-card-box",
+    header: "login-clerk-header",
+    socialButtonsBlockButton: "login-clerk-social",
+    dividerLine: "login-clerk-divider",
+    formFieldLabel: "login-clerk-label",
+    formFieldInput: "login-clerk-input",
+    formButtonPrimary: "login-clerk-submit",
+    footer: "login-clerk-footer login-clerk-footer-hidden",
+    footerActionLink: "login-clerk-link",
+    formFieldErrorText: "login-clerk-error",
+    alertText: "login-clerk-alert-text",
+  },
+};
+
 /**
  * Layar masuk memakai komponen Clerk. Panel kiri milik portal, panel kanan
  * hanya menyisakan satu permukaan (kartu Clerk) supaya tidak ada bingkai ganda.
+ *
+ * Daftar dirender sendiri di `/daftar`: Clerk production menerbitkan hostname
+ * Account Portal `accounts.<domain>` yang tidak pernah mendapat sertifikat,
+ * sehingga tautan bawaan ke portal berakhir halaman kosong.
  */
-function SignInPanel({ notice }: { notice: string | null }) {
+function SignInPanel({
+  mode,
+  notice,
+}: {
+  mode: "sign-in" | "sign-up";
+  notice: string | null;
+}) {
   return (
     <div className="login-page login-page-prod">
       <section className="login-visual">
@@ -119,37 +153,29 @@ function SignInPanel({ notice }: { notice: string | null }) {
           ) : null}
           <header className="login-auth-head">
             <p className="login-eyebrow login-eyebrow-ink">Akun warga</p>
-            <h2>Masuk ke portal</h2>
+            <h2>{mode === "sign-up" ? "Buat akun warga" : "Masuk ke portal"}</h2>
             <p>
-              Gunakan email warga Anda. Akun baru memilih rumah lebih dulu, lalu pengurus
-              memverifikasinya.
+              {mode === "sign-up"
+                ? "Daftar dengan email warga Anda. Setelah akun dibuat, pilih rumah lalu tunggu verifikasi pengurus."
+                : "Gunakan email warga Anda. Akun baru memilih rumah lebih dulu, lalu pengurus memverifikasinya."}
             </p>
           </header>
-          <SignIn
-            routing="hash"
-            appearance={{
-              variables: {
-                colorPrimary: "#2f7d5b",
-                borderRadius: "12px",
-                fontFamily: "var(--font)",
-                fontSize: "14px",
-              },
-              elements: {
-                rootBox: "login-clerk-root",
-                cardBox: "login-clerk-card-box",
-                header: "login-clerk-header",
-                socialButtonsBlockButton: "login-clerk-social",
-                dividerLine: "login-clerk-divider",
-                formFieldLabel: "login-clerk-label",
-                formFieldInput: "login-clerk-input",
-                formButtonPrimary: "login-clerk-submit",
-                footer: "login-clerk-footer",
-                footerActionLink: "login-clerk-link",
-                formFieldErrorText: "login-clerk-error",
-                alertText: "login-clerk-alert-text",
-              },
-            }}
-          />
+          {mode === "sign-up" ? (
+            <SignUp routing="hash" fallbackRedirectUrl="/" appearance={CLERK_APPEARANCE} />
+          ) : (
+            <SignIn routing="hash" appearance={CLERK_APPEARANCE} />
+          )}
+          <p className="login-auth-switch">
+            {mode === "sign-up" ? (
+              <>
+                Sudah punya akun? <Link to="/">Masuk</Link>
+              </>
+            ) : (
+              <>
+                Belum punya akun? <Link to="/daftar">Daftar</Link>
+              </>
+            )}
+          </p>
           <p className="login-auth-help">
             Kata sandi dan verifikasi email dikelola Clerk. Pengurus tidak dapat melihat kata
             sandi Anda.
@@ -162,6 +188,7 @@ function SignInPanel({ notice }: { notice: string | null }) {
 
 function AuthGate() {
   const { isLoading, isAuthenticated } = useConvexAuth();
+  const { pathname } = useLocation();
   const [notice, setNotice] = useState<string | null>(null);
   const wasAuthenticated = useRef(false);
 
@@ -185,7 +212,10 @@ function AuthGate() {
   }, [isAuthenticated, isLoading]);
 
   if (isLoading) return <SplashScreen label="Memeriksa sesi warga…" />;
-  if (!isAuthenticated) return <SignInPanel notice={notice} />;
+  if (!isAuthenticated) {
+    const mode = pathname === "/daftar" ? "sign-up" : "sign-in";
+    return <SignInPanel mode={mode} notice={notice} />;
+  }
 
   return (
     <ConvexPortalProvider>
