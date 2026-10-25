@@ -9,10 +9,8 @@
  */
 
 import type * as agenda from "../agenda.js";
-import type * as auth from "../auth.js";
 import type * as gallery from "../gallery.js";
 import type * as households from "../households.js";
-import type * as http from "../http.js";
 import type * as info from "../info.js";
 import type * as kas from "../kas.js";
 import type * as lib_access from "../lib/access.js";
@@ -31,10 +29,8 @@ import type {
 
 declare const fullApi: ApiFromModules<{
   agenda: typeof agenda;
-  auth: typeof auth;
   gallery: typeof gallery;
   households: typeof households;
-  http: typeof http;
   info: typeof info;
   kas: typeof kas;
   "lib/access": typeof lib_access;

@@ -65,12 +65,18 @@ Prasyarat: akun Convex dan Node 22+.
 1. Salin environment: `cp .env.example .env.local`.
 2. Inisialisasi backend pertama kali: `npx convex dev`. Ikuti login Convex; perintah ini membuat
    deployment development dan menulis `convex/_generated` serta `VITE_CONVEX_URL`.
-3. Konfigurasi Convex Auth (JWT + SITE_URL) sesuai dokumentasi Convex Auth:
+3. Siapkan Clerk sebagai penyedia login:
    ```sh
-   npx @convex-dev/auth
+   npx clerk@latest init
    ```
-   Setel `SITE_URL` ke origin aplikasi (mis. `http://localhost:5173` saat lokal). Untuk
-   production, ulangi dengan origin produksi pada deployment `--prod`.
+   Perintah ini menulis `VITE_CLERK_PUBLISHABLE_KEY` dan `CLERK_SECRET_KEY` ke `.env.local`.
+   Lalu setel issuer Clerk pada backend dan buat template JWT bernama `convex`:
+   ```sh
+   npx convex env set CLERK_JWT_ISSUER_DOMAIN https://<app>.clerk.accounts.dev
+   ```
+   Template `convex` memakai claims `{"aud":"convex","email":"{{user.primary_email_address}}",
+   "name":"{{user.full_name}}"}`. Tanpa klaim `email`, profil warga dibuat tanpa email dan
+   promosi pengurus lewat email tidak menemukan akunnya.
 4. Jalankan backend dan frontend bersamaan (dua terminal):
    ```sh
    npx convex dev
@@ -80,8 +86,9 @@ Prasyarat: akun Convex dan Node 22+.
    ```
    VITE_APP_MODE=production
    VITE_CONVEX_URL=https://<deployment>.convex.cloud
+   VITE_CLERK_PUBLISHABLE_KEY=pk_test_…
    ```
-6. Daftar akun pertama melalui form login, lalu promosikan admin melalui fungsi internal:
+6. Daftar akun pertama lewat halaman Clerk, lalu promosikan admin melalui fungsi internal:
    ```sh
    npx convex run profiles:grantAdminByEmail '{"email":"admin@contoh.id"}'
    ```
@@ -107,8 +114,18 @@ Frontend di Vercel atau Netlify, backend tetap di Convex.
   ```
 - Set `VITE_APP_MODE=production` (sudah diatur pada `vercel.json`/`netlify.toml`).
 - Fallback SPA diarahkan ke `index.html` tanpa mengubah aset, manifest, atau service worker.
-- Environment auth/backend diatur terpisah di Convex dan provider auth (origin callback
-  production).
+- **Production berjalan di Vercel:** https://camellians.vercel.app (backend Convex
+  `kindred-impala-102`). Jalur deploy dan promosi pengurus pertama ada di `docs/RELEASE.md` §7.5.
+- `VITE_APP_MODE=production` diatur `.env.production`, sehingga `npm run build` selalu menghasilkan
+  bundel produksi; bundel data contoh hanya lewat `npm run build:demo`.
+- Deploy preview dan branch deploy Netlify dimatikan (`ignore = "exit 0"`) karena build mereka
+  akan memakai `CONVEX_DEPLOY_KEY` production dan bisa menimpa backend produksi. Rilis dari `main`.
+- Netlify tidak dipakai: akunnya menolak semua pembuatan deploy (`403`), lihat §7.6.
+- Login memakai Clerk. Di Vercel setel `VITE_CLERK_PUBLISHABLE_KEY` (publishable, aman di build) dan
+  `CONVEX_DEPLOY_KEY` (secret). Instans Clerk production (`clerk deploy`) diperlukan sebelum rilis
+  publik; kunci development hanya untuk uji.
+- Backend memverifikasi JWT Clerk lewat `CLERK_JWT_ISSUER_DOMAIN` pada deployment Convex
+  (dev dan production diatur terpisah).
 
 Build produksi tidak memuat modul demo maupun Quick Login: entry preview/produksi dipilih
 saat build sehingga kode yang tidak terpakai di-eliminasi.

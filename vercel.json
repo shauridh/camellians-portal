@@ -1,14 +1,9 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
+  "installCommand": "npm ci",
   "buildCommand": "npx convex deploy --cmd 'npm run build' --cmd-url-env-var-name VITE_CONVEX_URL",
   "outputDirectory": "dist",
-  "installCommand": "npm ci",
-  "framework": "vite",
-  "build": {
-    "env": {
-      "VITE_APP_MODE": "production"
-    }
-  },
   "rewrites": [
     {
       "source": "/((?!assets/|icons/|manifest\\.webmanifest|sw\\.js|favicon\\.svg).*)",

@@ -1,22 +1,21 @@
-import { StrictMode, useEffect, useRef, useState, type FormEvent } from "react";
+import { StrictMode, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
-import { ConvexReactClient, useQuery } from "convex/react";
-import { ConvexAuthProvider, useAuthActions, useConvexAuth } from "@convex-dev/auth/react";
+import { ConvexReactClient, useConvexAuth } from "convex/react";
+import { ConvexProviderWithClerk } from "convex/react-clerk";
+import { ClerkProvider, SignIn, useAuth } from "@clerk/react";
 import { ShieldCheck } from "lucide-react";
 import { CamelliaGlyph } from "./components/BrandMark";
 import { ToastProvider } from "./components/ToastProvider";
 import { PortalApp, SplashScreen } from "./app/PortalApp";
 import { ConvexPortalProvider } from "./prod/ConvexPortalProvider";
 import { Portals } from "./app/login-copy";
-import { Button, Field, Input, Select } from "./components/ui";
 import { OfflineNotice } from "./components/OfflineNotice";
 import {
   SESSION_ENDED_NOTICE,
   consumeSignOutRequested,
   shouldAnnounceSessionEnd,
 } from "./prod/session";
-import { PENDING_HOUSEHOLD_KEY, apiRefs } from "./prod/apiRefs";
 import "@fontsource-variable/plus-jakarta-sans";
 import "./styles.css";
 import "./styles-modern.css";
@@ -31,47 +30,18 @@ function ConfigError({ message }: { message: string }) {
       <h1>Konfigurasi production belum lengkap</h1>
       <p role="alert">{message}</p>
       <p className="splash-hint">
-        Setel <code>VITE_APP_MODE=production</code> dan <code>VITE_CONVEX_URL</code> pada
-        environment hosting, lalu build ulang.
+        Setel <code>VITE_APP_MODE=production</code>, <code>VITE_CONVEX_URL</code>, dan{" "}
+        <code>VITE_CLERK_PUBLISHABLE_KEY</code> pada environment hosting, lalu build ulang.
       </p>
     </div>
   );
 }
 
-function LoginForm({ notice }: { notice: string | null }) {
-  const { signIn } = useAuthActions();
-  const [flow, setFlow] = useState<"signIn" | "signUp">("signIn");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [householdId, setHouseholdId] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const openHouses = useQuery(apiRefs.openHouseholds);
-
-  async function submit(event: FormEvent) {
-    event.preventDefault();
-    if (!email.trim() || password.length < 8) {
-      setError("Masukkan email dan kata sandi minimal 8 karakter.");
-      return;
-    }
-    setBusy(true);
-    setError(null);
-    try {
-      await signIn("password", { email: email.trim(), password, flow });
-      if (flow === "signUp" && householdId) {
-        window.localStorage.setItem(PENDING_HOUSEHOLD_KEY, householdId);
-      }
-    } catch {
-      setError(
-        flow === "signIn"
-          ? "Email atau kata sandi tidak cocok. Periksa kembali atau daftar akun baru."
-          : "Pendaftaran gagal. Gunakan email yang belum terdaftar dan kata sandi minimal 8 karakter.",
-      );
-    } finally {
-      setBusy(false);
-    }
-  }
-
+/**
+ * Layar masuk memakai komponen Clerk. Latar dan panel kiri tetap milik portal,
+ * jadi tampilannya tidak terasa seperti halaman pihak ketiga.
+ */
+function SignInPanel({ notice }: { notice: string | null }) {
   return (
     <div className="login-page login-page-prod">
       <section className="login-visual">
@@ -103,80 +73,18 @@ function LoginForm({ notice }: { notice: string | null }) {
             </p>
           ) : null}
           <div className="login-card-head">
-            <h2>{flow === "signIn" ? "Masuk ke portal" : "Buat akun warga"}</h2>
+            <h2>Masuk ke portal</h2>
             <p>
-              {flow === "signIn"
-                ? "Gunakan email dan kata sandi yang terdaftar oleh pengurus."
-                : "Pendaftaran baru otomatis mendapat peran warga. Admin ditetapkan pengurus melalui backend."}
+              Daftar dengan email, pilih rumah, lalu pengurus memverifikasi akun Anda.
             </p>
           </div>
-          <form className="form-grid" onSubmit={submit}>
-            <Field label="Email" htmlFor="login-email" className="span-2">
-              <Input
-                id="login-email"
-                type="email"
-                autoComplete="email"
-                required
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-              />
-            </Field>
-            <Field
-              label="Kata sandi"
-              htmlFor="login-password"
-              className="span-2"
-              hint="Minimal 8 karakter."
-            >
-              <Input
-                id="login-password"
-                type="password"
-                autoComplete={flow === "signIn" ? "current-password" : "new-password"}
-                required
-                minLength={8}
-                value={password}
-                onChange={(event) => setPassword(event.target.value)}
-              />
-            </Field>
-            {flow === "signUp" ? (
-              <Field
-                label="Rumah Anda (opsional)"
-                htmlFor="login-house"
-                className="span-2"
-                hint="Pengurus menyetujui tiap akun. Rumah yang sudah dihuni dapat dipilih anggota keluarga."
-              >
-                <Select
-                  id="login-house"
-                  value={householdId}
-                  onChange={(event) => setHouseholdId(event.target.value)}
-                >
-                  <option value="">Pilih rumah nanti</option>
-                  {(openHouses ?? []).map((house) => (
-                    <option key={house.id} value={house.id}>
-                      {house.address}
-                      {house.status === "belum_dihuni" ? " · kosong" : " · sudah dihuni"}
-                    </option>
-                  ))}
-                </Select>
-              </Field>
-            ) : null}
-            {error ? (
-              <p className="form-error span-2" role="alert">
-                {error}
-              </p>
-            ) : null}
-            <div className="span-2 login-submit">
-              <Button type="submit" loading={busy}>
-                {flow === "signIn" ? "Masuk" : "Daftar"}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => setFlow(flow === "signIn" ? "signUp" : "signIn")}
-              >
-                {flow === "signIn" ? "Belum punya akun? Daftar" : "Sudah punya akun? Masuk"}
-              </Button>
-            </div>
-          </form>
+          <SignIn
+            routing="hash"
+            appearance={{
+              variables: { colorPrimary: "#2f7d5b", borderRadius: "12px" },
+              elements: { rootBox: "clerk-root", card: "clerk-card" },
+            }}
+          />
         </div>
       </section>
     </div>
@@ -208,7 +116,7 @@ function AuthGate() {
   }, [isAuthenticated, isLoading]);
 
   if (isLoading) return <SplashScreen label="Memeriksa sesi warga…" />;
-  if (!isAuthenticated) return <LoginForm notice={notice} />;
+  if (!isAuthenticated) return <SignInPanel notice={notice} />;
 
   return (
     <ConvexPortalProvider>
@@ -222,10 +130,17 @@ export function mount() {
   if (!container) throw new Error("Elemen root tidak ditemukan.");
   const root = createRoot(container);
   const convexUrl = import.meta.env.VITE_CONVEX_URL;
+  const clerkKey = import.meta.env.VITE_CLERK_PUBLISHABLE_KEY;
 
   if (!convexUrl || !/^https?:\/\//i.test(convexUrl)) {
     root.render(
       <ConfigError message="VITE_CONVEX_URL tidak ditemukan atau bukan URL http(s) yang valid." />,
+    );
+    return;
+  }
+  if (!clerkKey) {
+    root.render(
+      <ConfigError message="VITE_CLERK_PUBLISHABLE_KEY tidak ditemukan; login tidak bisa dimuat." />,
     );
     return;
   }
@@ -234,11 +149,13 @@ export function mount() {
   root.render(
     <StrictMode>
       <ToastProvider>
-        <ConvexAuthProvider client={client}>
-          <BrowserRouter>
-            <AuthGate />
-          </BrowserRouter>
-        </ConvexAuthProvider>
+        <ClerkProvider publishableKey={clerkKey}>
+          <ConvexProviderWithClerk client={client} useAuth={useAuth}>
+            <BrowserRouter>
+              <AuthGate />
+            </BrowserRouter>
+          </ConvexProviderWithClerk>
+        </ClerkProvider>
       </ToastProvider>
     </StrictMode>,
   );

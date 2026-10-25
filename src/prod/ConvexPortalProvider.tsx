@@ -1,14 +1,15 @@
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import { useAction, useMutation, useQuery } from "convex/react";
-import { useAuthActions } from "@convex-dev/auth/react";
+import { useMutation, useQuery } from "convex/react";
+import { useClerk } from "@clerk/react";
 import {
   DEFAULT_SETTINGS,
   PortalContext,
   type PortalActions,
   type PortalValue,
 } from "../app/portal";
-import { PENDING_HOUSEHOLD_KEY, apiRefs } from "./apiRefs";
+import { apiRefs } from "./apiRefs";
 import { CamelliaGlyph } from "../components/BrandMark";
+import { Button } from "../components/ui";
 import { markSignOutRequested } from "./session";
 import { queueFailedWrites } from "./actionQueue";
 import { setWriteRunner } from "./writeQueue";
@@ -34,9 +35,14 @@ export function ConvexPortalProvider({ children }: { children: ReactNode }) {
   const me = useQuery(apiRefs.me);
   const ensureProfile = useMutation(apiRefs.ensureProfile);
   const [profileError, setProfileError] = useState<string | null>(null);
+  const [skipHouseStep, setSkipHouseStep] = useState(false);
+
+  // `me === null` berarti profil belum ada. Profil tanpa email terjadi pada akun
+  // yang dibuat sebelum token Clerk memuat klaim email; `ensure` mengisinya.
+  const needsEnsure = me === null || (me !== undefined && !me.email);
 
   useEffect(() => {
-    if (me !== null) return;
+    if (!needsEnsure) return;
     let active = true;
     ensureProfile({}).catch((error: unknown) => {
       if (!active) return;
@@ -49,7 +55,7 @@ export function ConvexPortalProvider({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [me, ensureProfile]);
+  }, [needsEnsure, ensureProfile]);
 
   if (profileError) {
     return (
@@ -65,12 +71,95 @@ export function ConvexPortalProvider({ children }: { children: ReactNode }) {
 
   if (me === undefined) return <ProfileSplash label="Memeriksa profil warga…" />;
   if (me === null) return <ProfileSplash label="Menyiapkan profil warga…" />;
+  if (!skipHouseStep && !me.householdId && me.role === "warga") {
+    return <HouseholdStep onSkip={() => setSkipHouseStep(true)} />;
+  }
 
   return <PortalDataProvider me={me}>{children}</PortalDataProvider>;
 }
 
+/**
+ * Langkah memilih rumah setelah pendaftaran. Pengajuan tetap harus disetujui
+ * pengurus; layar ini hanya menggantikan formulir lama yang hilang saat login
+ * dipindahkan ke Clerk.
+ */
+function HouseholdStep({ onSkip }: { onSkip: () => void }) {
+  const houses = useQuery(apiRefs.openHouseholds);
+  const pendingClaim = useQuery(apiRefs.myClaim);
+  const claim = useMutation(apiRefs.claimHousehold);
+  const [busy, setBusy] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  async function pick(id: string) {
+    setBusy(id);
+    setError(null);
+    try {
+      await claim({ householdId: id });
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Rumah belum dapat dipilih.");
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  // Pengajuan yang sudah terkirim tidak boleh tampil sebagai daftar pilihan:
+  // warga akan menekan "Pilih" lagi dan mendapat pesan error yang membingungkan.
+  if (pendingClaim) {
+    return (
+      <div className="splash household-step">
+        <span className="splash-mark" aria-hidden="true">
+          <CamelliaGlyph size={30} />
+        </span>
+        <h1>Menunggu persetujuan pengurus</h1>
+        <p>
+          Pengajuan rumah <strong>{pendingClaim.address}</strong> sudah masuk. Pengurus akan
+          memverifikasi akun ini; Anda bisa memakai portal setelah disetujui.
+        </p>
+        <Button variant="ghost" onClick={onSkip}>
+          Lihat portal dulu
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="splash household-step">
+      <span className="splash-mark" aria-hidden="true">
+        <CamelliaGlyph size={30} />
+      </span>
+      <h1>Pilih rumah Anda</h1>
+      <p>Pengurus memverifikasi tiap akun. Satu rumah boleh dipakai beberapa akun keluarga.</p>
+      {houses === undefined ? <p role="status">Memuat daftar rumah…</p> : null}
+      {houses && houses.length === 0 ? (
+        <p>Belum ada rumah terdaftar. Minta pengurus menambahkan blok dan nomor rumah lebih dulu.</p>
+      ) : null}
+      <ul className="household-picker">
+        {(houses ?? []).map((house) => (
+          <li key={house.id}>
+            <span>
+              {house.address}
+              {house.status === "belum_dihuni" ? " · kosong" : " · sudah dihuni"}
+            </span>
+            <Button size="sm" loading={busy === house.id} onClick={() => void pick(house.id)}>
+              Pilih
+            </Button>
+          </li>
+        ))}
+      </ul>
+      {error ? (
+        <p role="alert" className="form-error">
+          {error}
+        </p>
+      ) : null}
+      <Button variant="ghost" onClick={onSkip}>
+        Nanti saja
+      </Button>
+    </div>
+  );
+}
+
 function PortalDataProvider({ me, children }: { me: User; children: ReactNode }) {
-  const { signOut } = useAuthActions();
+  const { signOut: clerkSignOut } = useClerk();
 
   const households = useQuery(apiRefs.households);
   const householdSave = useMutation(apiRefs.householdSave);
@@ -80,6 +169,9 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
   const saveFamily = useMutation(apiRefs.saveFamily);
   const saveVehicles = useMutation(apiRefs.saveVehicles);
   const admins = useQuery(apiRefs.admins);
+  // Daftar akun hanya untuk pengurus; query ini menolak warga dan akan
+  // menjatuhkan seluruh portal bila tetap dipanggil.
+  const accounts = useQuery(apiRefs.accounts, me.role === "admin" ? {} : "skip");
   const settings = useQuery(apiRefs.settings);
 
   const kas = useQuery(apiRefs.kasList);
@@ -92,7 +184,7 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
 
   const profileUpdate = useMutation(apiRefs.updateProfile);
   const addAdmin = useMutation(apiRefs.addAdmin);
-  const changePassword = useAction(apiRefs.changePassword);
+  const updateUsername = useMutation(apiRefs.updateUsername);
   const settingsSave = useMutation(apiRefs.saveSettings);
   const kasCreate = useMutation(apiRefs.kasCreate);
   const kasRemove = useMutation(apiRefs.kasRemove);
@@ -115,16 +207,6 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
   const pollsStatus = useMutation(apiRefs.pollsStatus);
   const pollsRemove = useMutation(apiRefs.pollsRemove);
 
-  // Rumah yang dipilih pada formulir pendaftaran ditautkan setelah profil siap
-  // dan pengurus menyetujuinya melalui menu Warga.
-  useEffect(() => {
-    if (!me || me.householdId || me.role === "admin") return;
-    const pending = window.localStorage.getItem(PENDING_HOUSEHOLD_KEY);
-    if (!pending) return;
-    window.localStorage.removeItem(PENDING_HOUSEHOLD_KEY);
-    claimHousehold({ householdId: pending }).catch(() => undefined);
-  }, [me, claimHousehold]);
-
   const actions = useMemo<PortalActions>(
     () => ({
       // Production accounts are created through the Convex Auth login form,
@@ -132,7 +214,7 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
       signInAs: (_role: Role) => undefined,
       signOut: () => {
         markSignOutRequested();
-        void signOut();
+        void clerkSignOut();
       },
       updateProfile: async (input) => {
         await profileUpdate({
@@ -141,8 +223,8 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
           ...(input.phone ? { phone: input.phone } : {}),
         });
       },
-      changePassword: async (currentPassword, newPassword) => {
-        await changePassword({ currentPassword, newPassword });
+      updateUsername: async (username) => {
+        await updateUsername({ username });
       },
       addAdmin: async (input) => {
         await addAdmin({ name: input.name, email: input.email });
@@ -330,7 +412,7 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
       agendaRemove,
       agendaRsvp,
       agendaUpdate,
-      changePassword,
+      updateUsername,
       claimHousehold,
       depositCreate,
       galleryCreate,
@@ -354,7 +436,7 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
       saveFamily,
       saveVehicles,
       settingsSave,
-      signOut,
+      clerkSignOut,
       wasteSale,
     ],
   );
@@ -380,6 +462,9 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
   const loading =
     households === undefined ||
     admins === undefined ||
+    // Warga tidak memanggil daftar akun sama sekali (lihat `accounts` di atas),
+    // jadi query yang di-skip tidak boleh menahan layar loading.
+    (me.role === "admin" && accounts === undefined) ||
     settings === undefined ||
     kas === undefined ||
     deposits === undefined ||
@@ -394,6 +479,7 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
       mode: "production",
       user: me,
       users: admins ?? [me],
+      accounts: accounts ?? [],
       loading,
       error: null,
       households: households ?? [],
@@ -409,6 +495,7 @@ function PortalDataProvider({ me, children }: { me: User; children: ReactNode })
     }),
     [
       safeActions,
+      accounts,
       admins,
       agenda,
       deposits,

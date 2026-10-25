@@ -1,6 +1,5 @@
 import { defineSchema, defineTable } from "convex/server";
 import { v } from "convex/values";
-import { authTables } from "@convex-dev/auth/server";
 
 const role = v.union(v.literal("admin"), v.literal("warga"));
 const gender = v.union(v.literal("L"), v.literal("P"));
@@ -30,12 +29,38 @@ const infoCategory = v.union(
 );
 
 export default defineSchema({
-  ...authTables,
+  /**
+   * Kunci tetap untuk seluruh data domain. Dulu tabel ini dibuat oleh
+   * `@convex-dev/auth`; sekarang didefinisikan sendiri agar tidak bergantung pada
+   * pustaka auth lama. Hanya `email` yang dipakai, sisanya dipertahankan opsional
+   * supaya dokumen lama tetap valid.
+   */
+  users: defineTable({
+    email: v.optional(v.string()),
+    name: v.optional(v.string()),
+    image: v.optional(v.string()),
+    phone: v.optional(v.string()),
+    emailVerificationTime: v.optional(v.number()),
+    phoneVerificationTime: v.optional(v.number()),
+    isAnonymous: v.optional(v.boolean()),
+  }).index("email", ["email"]),
+
+  /**
+   * Pemetaan identitas Clerk (`subject`) ke baris `users`. `users` tetap menjadi
+   * kunci asing untuk profil, klaim rumah, suara poling, RSVP, dan antrean tulis,
+   * sehingga migrasi auth tidak perlu menyentuh semua modul itu.
+   */
+  clerkUsers: defineTable({
+    subject: v.string(),
+    userId: v.id("users"),
+  }).index("by_subject", ["subject"]),
 
   profiles: defineTable({
     userId: v.id("users"),
     name: v.string(),
     email: v.string(),
+    /** Nama tampilan yang bisa diubah warga sendiri; tidak dipakai untuk login. */
+    username: v.optional(v.string()),
     phone: v.optional(v.string()),
     role,
     unit: v.string(),

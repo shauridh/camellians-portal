@@ -7,7 +7,7 @@ import { enqueueWrite, isNetworkError, makeWriteKey } from "./writeQueue";
  * Actions that must never be queued: they either change the session or carry a
  * credential that should not be written to localStorage.
  */
-export const NEVER_QUEUED = new Set(["signOut", "signInAs", "changePassword"]);
+export const NEVER_QUEUED = new Set(["signOut", "signInAs"]);
 
 /**
  * Wraps production actions so a dropped connection does not throw away an edit.

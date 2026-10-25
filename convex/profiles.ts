@@ -1,10 +1,58 @@
 import { v } from "convex/values";
-import { getAuthUserId } from "@convex-dev/auth/server";
-import { modifyAccountCredentials, retrieveAccount } from "@convex-dev/auth/server";
-import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
-import { internal } from "./_generated/api";
-import { requireAdmin, requireProfile } from "./lib/access";
+import { internalMutation, mutation, query } from "./_generated/server";
+import type { MutationCtx, QueryCtx } from "./_generated/server";
+import type { Id } from "./_generated/dataModel";
+import {
+  currentIdentity,
+  currentUserDocId,
+  requireAdmin,
+  requireProfile,
+} from "./lib/access";
 import { optionalText, requireText } from "./lib/validate";
+
+const ADMIN_UNIT = "Pengurus Cluster Camellia";
+const NO_HOUSE = "Belum memilih rumah";
+
+function nameFromEmail(email: string): string {
+  const local = email.split("@")[0] ?? "";
+  const cleaned = local.replace(/[._-]+/g, " ").trim();
+  return cleaned || "Warga Camellia";
+}
+
+/** Username awal hanya saran; warga boleh menggantinya di Profil. */
+function defaultUsername(email: string, name: string): string {
+  const source = (name || email.split("@")[0] || "warga").toLowerCase();
+  const slug = source
+    .normalize("NFKD")
+    .replace(/[^a-z0-9._-]+/g, "-")
+    .replace(/^[-.]+|[-.]+$/g, "")
+    .slice(0, 24);
+  return slug.length >= 3 ? slug : "warga";
+}
+
+async function profileForUser(ctx: QueryCtx | MutationCtx, userId: Id<"users">) {
+  return await ctx.db
+    .query("profiles")
+    .withIndex("by_user", (q) => q.eq("userId", userId))
+    .unique();
+}
+
+function toUser(profile: Awaited<ReturnType<typeof profileForUser>>) {
+  if (!profile) throw new Error("Profil tidak ditemukan.");
+  return {
+    id: profile.userId,
+    name: profile.name,
+    email: profile.email,
+    ...(profile.username ? { username: profile.username } : {}),
+    ...(profile.phone ? { phone: profile.phone } : {}),
+    role: profile.role,
+    unit: profile.unit,
+    joinedAt: profile._creationTime
+      ? new Date(profile._creationTime).toISOString().slice(0, 10)
+      : "",
+    ...(profile.householdId ? { householdId: profile.householdId } : {}),
+  };
+}
 
 export const admins = query({
   args: {},
@@ -18,6 +66,7 @@ export const admins = query({
       id: profile.userId,
       name: profile.name,
       email: profile.email,
+      ...(profile.username ? { username: profile.username } : {}),
       ...(profile.phone ? { phone: profile.phone } : {}),
       role: "admin" as const,
       unit: profile.unit,
@@ -29,55 +78,88 @@ export const admins = query({
   },
 });
 
+/**
+ * Daftar akun terdaftar untuk pengurus: dipakai tombol “Jadikan pengurus” dan
+ * untuk melihat siapa saja yang sudah mendaftar tapi belum punya rumah.
+ */
+export const accounts = query({
+  args: {},
+  handler: async (ctx) => {
+    await requireAdmin(ctx);
+    const rows = await ctx.db.query("profiles").take(500);
+    return rows
+      .map((profile) => ({
+        profileId: profile._id,
+        name: profile.name,
+        username: profile.username ?? "",
+        email: profile.email,
+        role: profile.role,
+        unit: profile.unit,
+      }))
+      .sort((a, b) => a.name.localeCompare(b.name));
+  },
+});
+
 export const me = query({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
+    const userId = await currentUserDocId(ctx);
     if (userId === null) return null;
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .unique();
+    const profile = await profileForUser(ctx, userId);
     if (!profile) return null;
-    return {
-      id: profile.userId,
-      name: profile.name,
-      email: profile.email,
-      ...(profile.phone ? { phone: profile.phone } : {}),
-      role: profile.role,
-      unit: profile.unit,
-      joinedAt: profile._creationTime
-        ? new Date(profile._creationTime).toISOString().slice(0, 10)
-        : "",
-      ...(profile.householdId ? { householdId: profile.householdId } : {}),
-    };
+    return toUser(profile);
   },
 });
 
 export const ensure = mutation({
   args: {},
   handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null) throw new Error("Sesi tidak valid.");
+    const identity = await currentIdentity(ctx);
+    if (!identity) throw new Error("Sesi tidak valid.");
 
-    const existing = await ctx.db
-      .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", userId))
-      .unique();
-    if (existing) return existing._id;
+    let userId = await currentUserDocId(ctx);
+    if (userId === null) {
+      // Akun lama (sebelum Clerk) mungkin sudah punya baris `users` dengan email
+      // yang sama; pakai ulang agar riwayat transaksi rumah tetap menempel.
+      const legacy = identity.email
+        ? await ctx.db
+            .query("users")
+            .withIndex("email", (q) => q.eq("email", identity.email))
+            .unique()
+        : null;
+      if (legacy) {
+        userId = legacy._id;
+      } else {
+        userId = await ctx.db.insert("users", {
+          ...(identity.email ? { email: identity.email } : {}),
+          ...(identity.name ? { name: identity.name } : {}),
+        });
+      }
+      await ctx.db.insert("clerkUsers", { subject: identity.subject, userId });
+    }
 
-    const authUser = await ctx.db.get(userId);
-    const email = authUser?.email ?? "";
-    const fallbackName = email ? email.split("@")[0] : "Warga Camellia";
-    const name = authUser?.name?.trim() || fallbackName;
+    const existing = await profileForUser(ctx, userId);
+    if (existing) {
+      // Profil yang dibuat sebelum token Clerk memuat klaim `email`/`name` bisa
+      // kosong. Isi hanya yang kosong agar perubahan warga tidak tertimpa.
+      const patch: Partial<typeof existing> = {};
+      if (!existing.email && identity.email) patch.email = identity.email;
+      if (!existing.name && identity.name) patch.name = identity.name;
+      if (!existing.username && (identity.email || identity.name)) {
+        patch.username = defaultUsername(identity.email, identity.name);
+      }
+      if (Object.keys(patch).length > 0) await ctx.db.patch(existing._id, patch);
+      return existing._id;
+    }
 
-    // New accounts always start with the minimum role.
+    // Akun baru selalu mulai sebagai warga biasa.
     return await ctx.db.insert("profiles", {
       userId,
-      name,
-      email,
+      name: identity.name || nameFromEmail(identity.email),
+      email: identity.email,
+      username: defaultUsername(identity.email, identity.name),
       role: "warga",
-      unit: "Belum memilih rumah",
+      unit: NO_HOUSE,
     });
   },
 });
@@ -114,100 +196,63 @@ export const updateProfile = mutation({
 });
 
 /**
- * One-off admin bootstrap. Run from the Convex dashboard or with
- * `npx convex run profiles:grantAdminByEmail '{"email":"admin@contoh.id"}'`.
+ * Username hanya nama tampilan: bebas diubah dan tidak dipakai untuk masuk.
+ * Karena itu tidak wajib unik, tetapi formatnya dibatasi agar tidak merusak UI.
  */
-export const grantAdminByEmail = internalMutation({
-  args: { email: v.string() },
-  handler: async (ctx, { email }) => {
-    const target = email.trim().toLowerCase();
-    const users = await ctx.db.query("users").collect();
-    const authUser = users.find((user) => user.email?.toLowerCase() === target);
-    if (!authUser) {
-      throw new Error(`Akun dengan email ${target} belum pernah mendaftar di portal.`);
+export const updateUsername = mutation({
+  args: { username: v.string() },
+  handler: async (ctx, { username }) => {
+    const { profile } = await requireProfile(ctx);
+    const clean = username.trim();
+    if (clean.length < 3) throw new Error("Username minimal 3 karakter.");
+    if (clean.length > 24) throw new Error("Username maksimal 24 karakter.");
+    if (!/^[A-Za-z0-9._-]+$/.test(clean)) {
+      throw new Error("Username hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung.");
     }
-
-    const existing = await ctx.db
-      .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", authUser._id))
-      .unique();
-
-    if (existing) {
-      await ctx.db.patch(existing._id, { role: "admin" });
-      return { email: target, role: "admin" as const };
-    }
-
-    await ctx.db.insert("profiles", {
-      userId: authUser._id,
-      name: authUser.name?.trim() || target.split("@")[0],
-      email: authUser.email ?? target,
-      role: "admin",
-      unit: "Pengurus Cluster Camellia",
-    });
-    return { email: target, role: "admin" as const };
+    await ctx.db.patch(profile._id, { username: clean });
+    return clean;
   },
 });
 
-/** Pengurus menambahkan pengurus lain dari akun yang sudah terdaftar. */
+async function promoteProfileByEmail(
+  ctx: MutationCtx,
+  email: string,
+  name?: string,
+): Promise<{ email: string; role: "admin" }> {
+  const target = email.trim().toLowerCase();
+  const profile = await ctx.db
+    .query("profiles")
+    .filter((q) => q.eq(q.field("email"), target))
+    .first();
+  if (!profile) {
+    throw new Error(`Akun ${target} belum pernah mendaftar di portal.`);
+  }
+  if (profile.role === "admin") throw new Error("Akun ini sudah menjadi pengurus.");
+
+  await ctx.db.patch(profile._id, {
+    role: "admin",
+    ...(name && name.trim() ? { name: name.trim() } : {}),
+    unit: ADMIN_UNIT,
+  });
+  return { email: target, role: "admin" };
+}
+
+/**
+ * Bootstrap pengurus pertama. Jalankan lewat
+ * `npx convex run profiles:grantAdminByEmail '{"email":"…"}' --prod` (atau tanpa
+ * `--prod` untuk dev) setelah akun itu mendaftar lewat aplikasi.
+ */
+export const grantAdminByEmail = internalMutation({
+  args: { email: v.string() },
+  handler: async (ctx, { email }) => promoteProfileByEmail(ctx, email),
+});
+
+/** Pengurus menjadikan warga terdaftar sebagai pengurus dari halaman Warga. */
 export const promoteByEmail = mutation({
   args: { name: v.string(), email: v.string() },
   handler: async (ctx, args) => {
     await requireAdmin(ctx);
     const email = requireText(args.email, "Email", 160).toLowerCase();
-    const users = await ctx.db.query("users").collect();
-    const authUser = users.find((user) => user.email?.toLowerCase() === email);
-    if (!authUser) {
-      throw new Error("Akun dengan email tersebut belum mendaftar di portal.");
-    }
-    const profile = await ctx.db
-      .query("profiles")
-      .withIndex("by_user", (q) => q.eq("userId", authUser._id))
-      .unique();
-    if (!profile) throw new Error("Profil akun belum siap. Minta pengguna masuk sekali lagi.");
-    if (profile.role === "admin") throw new Error("Akun ini sudah menjadi pengurus.");
-
-    await ctx.db.patch(profile._id, {
-      role: "admin",
-      name: args.name.trim() || profile.name,
-      unit: "Pengurus Cluster Camellia",
-    });
-  },
-});
-
-export const myEmail = internalQuery({
-  args: {},
-  handler: async (ctx) => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null) return null;
-    const user = await ctx.db.get(userId);
-    return user?.email ?? null;
-  },
-});
-
-/** Ubah kata sandi setelah memverifikasi kata sandi saat ini. */
-export const changePassword = action({
-  args: { currentPassword: v.string(), newPassword: v.string() },
-  handler: async (ctx, args) => {
-    const userId = await getAuthUserId(ctx);
-    if (userId === null) throw new Error("Silakan masuk terlebih dahulu.");
-    if (args.newPassword.length < 8) {
-      throw new Error("Kata sandi baru minimal 8 karakter.");
-    }
-    const email = await ctx.runQuery(internal.profiles.myEmail, {});
-    if (!email) throw new Error("Email akun tidak ditemukan.");
-
-    try {
-      await retrieveAccount(ctx, {
-        provider: "password",
-        account: { id: email, secret: args.currentPassword },
-      });
-    } catch {
-      throw new Error("Kata sandi saat ini tidak cocok.");
-    }
-
-    await modifyAccountCredentials(ctx, {
-      provider: "password",
-      account: { id: email, secret: args.newPassword },
-    });
+    return await promoteProfileByEmail(ctx, email, args.name);
   },
 });

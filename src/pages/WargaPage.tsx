@@ -45,7 +45,7 @@ import {
   upcomingBirthdays,
 } from "../domain/households";
 import { formatDate, formatNumber } from "../domain/format";
-import type { Household } from "../types";
+import type { AccountRow, Household } from "../types";
 
 interface HouseholdForm {
   id?: string;
@@ -60,7 +60,7 @@ function groupTone(group: "anak" | "dewasa" | "lansia"): "brand" | "success" | "
 }
 
 export function WargaPage() {
-  const { user, households, settings, kas, actions } = usePortal();
+  const { user, accounts, households, settings, kas, actions } = usePortal();
   const { push } = useToast();
   const isAdmin = canManage(user?.role);
   const [query, setQuery] = useState("");
@@ -75,6 +75,7 @@ export function WargaPage() {
   const [deleting, setDeleting] = useState(false);
   const [birthdayPanel, setBirthdayPanel] = useState(false);
   const [busyClaim, setBusyClaim] = useState<string | null>(null);
+  const [promoting, setPromoting] = useState<string | null>(null);
   const [emptyOpen, setEmptyOpen] = useState(false);
 
   const stats = useMemo(() => householdsStats(households), [households]);
@@ -86,6 +87,10 @@ export function WargaPage() {
   const searching = query.trim().length > 0;
   const birthdays = useMemo(() => upcomingBirthdays(households, 7), [households]);
   const claims = householdClaimRequests(households);
+  const wargaAccounts = useMemo(
+    () => accounts.filter((account) => account.role === "warga"),
+    [accounts],
+  );
   const pendingKas = kas.filter((tx) => tx.status === "menunggu").length;
 
   function openCreate(block?: string) {
@@ -114,6 +119,18 @@ export function WargaPage() {
       setError(caught instanceof Error ? caught.message : "Gagal menyimpan rumah.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function promoteAccount(account: AccountRow) {
+    setPromoting(account.id);
+    try {
+      await actions.addAdmin({ name: account.name, email: account.email });
+      push("success", `${account.name} sekarang pengurus.`);
+    } catch (caught) {
+      push("error", caught instanceof Error ? caught.message : "Gagal menjadikan pengurus.");
+    } finally {
+      setPromoting(null);
     }
   }
 
@@ -209,6 +226,45 @@ export function WargaPage() {
           rumah kosong
         </span>
       </div>
+
+      {isAdmin ? (
+        <Card className="claim-card">
+          <CardHead
+            title="Akun terdaftar"
+            subtitle="Jadikan warga yang sudah mendaftar sebagai pengurus. Warga tetap mendaftar sendiri lebih dulu, lalu memilih rumah."
+          />
+          <div className="card-body">
+            {wargaAccounts.length === 0 ? (
+              <EmptyState
+                icon={<UsersRound size={22} />}
+                title="Belum ada akun warga"
+                description="Akun muncul di sini setelah warga mendaftar lewat halaman masuk."
+              />
+            ) : (
+              <ul className="account-list">
+                {wargaAccounts.map((account) => (
+                  <li key={account.id}>
+                    <span className="account-identity">
+                      <strong>{account.username || account.name}</strong>
+                      <small>
+                        {account.email} · {account.unit}
+                      </small>
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      loading={promoting === account.id}
+                      onClick={() => void promoteAccount(account)}
+                    >
+                      <ShieldCheck size={14} /> Jadikan pengurus
+                    </Button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </Card>
+      ) : null}
 
       {isAdmin ? (
         <Card className="claim-card">

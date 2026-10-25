@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import { useClerk } from "@clerk/react";
 import {
   CalendarDays,
   Check,
@@ -146,13 +147,6 @@ export function ProfilPage() {
   const [claimId, setClaimId] = useState("");
   const [claimError, setClaimError] = useState<string | null>(null);
   const [claiming, setClaiming] = useState(false);
-
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [passwordError, setPasswordError] = useState<string | null>(null);
-  const [passwordOpen, setPasswordOpen] = useState(false);
-  const [savingPassword, setSavingPassword] = useState(false);
 
   const [profileName, setProfileName] = useState(user?.name ?? "");
   const [profileEmail, setProfileEmail] = useState(user?.email ?? "");
@@ -335,39 +329,6 @@ export function ProfilPage() {
       setClaimError(caught instanceof Error ? caught.message : "Gagal mengajukan rumah.");
     } finally {
       setClaiming(false);
-    }
-  }
-
-  function openPassword() {
-    setPasswordError(null);
-    setPasswordOpen(true);
-  }
-
-  function closePassword() {
-    setCurrentPassword("");
-    setNewPassword("");
-    setConfirmPassword("");
-    setPasswordError(null);
-    setPasswordOpen(false);
-  }
-
-  async function changePassword(event: FormEvent) {
-    event.preventDefault();
-    if (newPassword.length < 8) return setPasswordError("Kata sandi baru minimal 8 karakter.");
-    if (newPassword !== confirmPassword) return setPasswordError("Konfirmasi kata sandi belum sama.");
-    setSavingPassword(true);
-    setPasswordError(null);
-    try {
-      await actions.changePassword(currentPassword, newPassword);
-      setCurrentPassword("");
-      setNewPassword("");
-      setConfirmPassword("");
-      setPasswordOpen(false);
-      push("success", "Kata sandi diperbarui.");
-    } catch (caught) {
-      setPasswordError(caught instanceof Error ? caught.message : "Gagal mengubah kata sandi.");
-    } finally {
-      setSavingPassword(false);
     }
   }
 
@@ -741,68 +702,7 @@ export function ProfilPage() {
               </>
             )}
 
-            <Card>
-              <CardHead
-                title={passwordOpen ? "Ubah kata sandi" : "Kata sandi"}
-                subtitle="Gunakan minimal 8 karakter."
-                action={
-                  passwordOpen ? undefined : (
-                    <Button variant="secondary" size="sm" onClick={openPassword}>
-                      <KeyRound size={14} /> Ubah sandi
-                    </Button>
-                  )
-                }
-              />
-              {passwordOpen ? (
-              <form className="card-body form-grid" onSubmit={changePassword}>
-                <Field label="Kata sandi saat ini" htmlFor="password-current" className="span-2">
-                  <Input
-                    id="password-current"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                  />
-                </Field>
-                <Field label="Kata sandi baru" htmlFor="password-new">
-                  <Input
-                    id="password-new"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                  />
-                </Field>
-                <Field label="Ulangi kata sandi baru" htmlFor="password-confirm">
-                  <Input
-                    id="password-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                  />
-                </Field>
-                {passwordError ? (
-                  <p className="form-error span-2" role="alert">
-                    {passwordError}
-                  </p>
-                ) : null}
-                <div className="form-actions span-2">
-                  <Button type="submit" loading={savingPassword}>
-                    <KeyRound size={16} /> Simpan kata sandi
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={closePassword}>
-                    Batal
-                  </Button>
-                </div>
-              </form>
-              ) : null}
-            </Card>
+            <AccountSecurityCard />
 
             {mode === "preview" ? (
               <PreviewRoleSwitch role={user.role} onPick={actions.signInAs} />
@@ -855,68 +755,7 @@ export function ProfilPage() {
               </form>
             </Card>
 
-            <Card>
-              <CardHead
-                title={passwordOpen ? "Ubah kata sandi" : "Kata sandi"}
-                subtitle="Gunakan minimal 8 karakter."
-                action={
-                  passwordOpen ? undefined : (
-                    <Button variant="secondary" size="sm" onClick={openPassword}>
-                      <KeyRound size={14} /> Ubah sandi
-                    </Button>
-                  )
-                }
-              />
-              {passwordOpen ? (
-              <form className="card-body form-grid" onSubmit={changePassword}>
-                <Field label="Kata sandi saat ini" htmlFor="admin-password-current" className="span-2">
-                  <Input
-                    id="admin-password-current"
-                    type="password"
-                    autoComplete="current-password"
-                    required
-                    value={currentPassword}
-                    onChange={(event) => setCurrentPassword(event.target.value)}
-                  />
-                </Field>
-                <Field label="Kata sandi baru" htmlFor="admin-password-new">
-                  <Input
-                    id="admin-password-new"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    value={newPassword}
-                    onChange={(event) => setNewPassword(event.target.value)}
-                  />
-                </Field>
-                <Field label="Ulangi kata sandi baru" htmlFor="admin-password-confirm">
-                  <Input
-                    id="admin-password-confirm"
-                    type="password"
-                    autoComplete="new-password"
-                    minLength={8}
-                    required
-                    value={confirmPassword}
-                    onChange={(event) => setConfirmPassword(event.target.value)}
-                  />
-                </Field>
-                {passwordError ? (
-                  <p className="form-error span-2" role="alert">
-                    {passwordError}
-                  </p>
-                ) : null}
-                <div className="form-actions span-2">
-                  <Button type="submit" loading={savingPassword}>
-                    <KeyRound size={16} /> Simpan kata sandi
-                  </Button>
-                  <Button type="button" variant="secondary" onClick={closePassword}>
-                    Batal
-                  </Button>
-                </div>
-              </form>
-              ) : null}
-            </Card>
+            <AccountSecurityCard />
 
           </div>
 
@@ -1004,5 +843,88 @@ export function ProfilPage() {
         </p>
       ) : null}
     </div>
+  );
+}
+/**
+ * Kartu akun: username yang bisa diubah warga, dan pintu ke pengaturan Clerk.
+ * Kata sandi tidak lagi disimpan atau diubah oleh portal.
+ */
+function AccountSecurityCard() {
+  const { user, mode, actions } = usePortal();
+  const { push } = useToast();
+  const [username, setUsername] = useState(user?.username ?? "");
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setUsername(user?.username ?? "");
+  }, [user?.username]);
+
+  async function save(event: FormEvent) {
+    event.preventDefault();
+    setSaving(true);
+    setError(null);
+    try {
+      await actions.updateUsername(username);
+      push("success", "Username diperbarui.");
+    } catch (caught) {
+      setError(caught instanceof Error ? caught.message : "Gagal menyimpan username.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Card>
+      <CardHead
+        title="Username"
+        subtitle="Nama tampilan Anda di portal. Boleh diubah kapan saja dan tidak dipakai untuk masuk."
+      />
+      <form className="card-body form-grid" onSubmit={save}>
+        <Field
+          label="Username"
+          htmlFor="account-username"
+          className="span-2"
+          hint="3–24 karakter: huruf, angka, titik, garis bawah, tanda hubung."
+        >
+          <Input
+            id="account-username"
+            value={username}
+            minLength={3}
+            maxLength={24}
+            required
+            onChange={(event) => setUsername(event.target.value)}
+          />
+        </Field>
+        {error ? (
+          <p className="form-error span-2" role="alert">
+            {error}
+          </p>
+        ) : null}
+        <div className="span-2">
+          <Button type="submit" loading={saving}>
+            <Check size={16} /> Simpan username
+          </Button>
+        </div>
+      </form>
+      <div className="card-body">
+        <p className="card-note">
+          {mode === "production"
+            ? "Kata sandi dan verifikasi email dikelola Clerk."
+            : "Mode preview: data akun hanya ada di memori peramban."}
+        </p>
+        {mode === "production" ? <ClerkAccountButton /> : null}
+      </div>
+    </Card>
+  );
+}
+
+/** Tombol ke profil Clerk; hanya dirender di mode production. */
+function ClerkAccountButton() {
+  const { openUserProfile } = useClerk();
+  return (
+    <Button variant="secondary" size="sm" onClick={() => openUserProfile()}>
+      <KeyRound size={14} /> Kelola akun & kata sandi
+    </Button>
   );
 }

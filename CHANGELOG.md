@@ -43,6 +43,36 @@ Format mengikuti Keep a Changelog; versi mengikuti SemVer.
   semi-transparan di atas latar kaca/aurora lalu menghitung rasio WCAG. Dipakai untuk menghasilkan
   laporan 48 label.
 
+### Ditambahkan (login Clerk)
+
+- **Login dipindahkan ke Clerk**: portal memakai `@clerk/react` + `ConvexProviderWithClerk`, dan backend
+  memverifikasi JWT Clerk (`convex/auth.config.ts`, `CLERK_JWT_ISSUER_DOMAIN`). Tabel `users`,
+  `profiles`, dan seluruh modul domain tetap memakai kunci `userId` lama; identitas Clerk dipetakan
+  lewat tabel `clerkUsers` (`subject` → `users`), sehingga riwayat kas, limbah, dan rumah tidak hilang.
+  `@convex-dev/auth` beserta route HTTP-nya dihapus.
+- **Alur warga: daftar → pilih rumah → pengurus memvalidasi.** Layar pilih rumah muncul tepat setelah
+  login pertama, menyebut bahwa pengurus memverifikasi tiap akun, dan berubah menjadi keadaan
+  *Menunggu persetujuan pengurus* (dengan tautan "Lihat portal dulu") setelah pengajuan terkirim.
+  Query baru `households:myClaim` mencegah warga mengajukan dua kali setelah memuat ulang halaman.
+- **Pengurus mengundang warga menjadi pengurus**: halaman Warga menampilkan daftar akun terdaftar dan
+  tombol **Jadikan pengurus**; pengajuan rumah tampil di daftar yang sama untuk disetujui/ditolak.
+- **Username bebas diubah dan tidak mengikuti email**: kartu Username di Profil menyimpan nama
+  tampilan lewat `profiles:updateUsername`, terpisah dari email Clerk dan kata sandi.
+- **Kartu akun Clerk di Profil**: tombol **Kelola akun & kata sandi** membuka `userProfile` Clerk,
+  jadi ganti kata sandi dan verifikasi email dikelola Clerk, bukan form buatan sendiri.
+
+### Diperbaiki (login Clerk)
+
+- **Portal warga tidak lagi kosong untuk akun non-pengurus**: `profiles:accounts` hanya boleh dipanggil
+  pengurus, dan sebelumnya query itu ikut dijalankan untuk semua akun sehingga seluruh portal gagal
+  dengan `Aksi ini hanya dapat dilakukan pengurus/admin RW`. Sekarang query di-`skip` untuk warga dan
+  tidak menahan layar loading.
+- **Profil tanpa email diperbaiki otomatis**: token Clerk perlu klaim `email`/`name` (template `convex`).
+  Akun yang profilnya telanjur kosong diisi ulang oleh `profiles:ensure` saat login berikutnya, tanpa
+  menimpa nama yang sudah diubah warga.
+- **Bottom nav tidak lagi transparan**: bilah navigasi bawah memakai latar solid `#f7fbf6` dengan garis
+  atas, tanpa `backdrop-filter`, sehingga konten tidak lagi tembus di belakang ikon dan label.
+
 ### Diubah
 
 - **Data panjang tidak lagi menjebol tata letak**: di bawah 760px grid Kabar memakai

@@ -1,5 +1,6 @@
 import { makeFunctionReference } from "convex/server";
 import type {
+  AccountRow,
   AgendaItem,
   AppSettings,
   GalleryItem,
@@ -30,17 +31,14 @@ function mutation<Result = void>(name: string) {
   return makeFunctionReference<"mutation", Args, Result>(name);
 }
 
-function action<Result = void>(name: string) {
-  return makeFunctionReference<"action", Args, Result>(name);
-}
-
 export const apiRefs = {
   me: query<User | null>("profiles:me"),
   admins: query<User[]>("profiles:admins"),
+  accounts: query<AccountRow[]>("profiles:accounts"),
   ensureProfile: mutation("profiles:ensure"),
   updateProfile: mutation("profiles:updateProfile"),
+  updateUsername: mutation("profiles:updateUsername"),
   addAdmin: mutation("profiles:promoteByEmail"),
-  changePassword: action("profiles:changePassword"),
   settings: query<AppSettings>("settings:get"),
   saveSettings: mutation("settings:save"),
   households: query<Household[]>("households:list"),
@@ -50,6 +48,7 @@ export const apiRefs = {
   householdSave: mutation("households:save"),
   householdRemove: mutation("households:remove"),
   claimHousehold: mutation("households:claim"),
+  myClaim: query<{ id: string; address: string } | null>("households:myClaim"),
   reviewClaim: mutation("households:review"),
   saveFamily: mutation("households:saveFamily"),
   saveVehicles: mutation("households:saveVehicles"),

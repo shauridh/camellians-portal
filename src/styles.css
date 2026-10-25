@@ -6591,3 +6591,64 @@ input[type="search"]::-webkit-search-decoration {
     min-width: 120px;
   }
 }
+
+/* --------------------------------------------------------------------------
+   Akun terdaftar (halaman Warga) & langkah memilih rumah setelah daftar
+   -------------------------------------------------------------------------- */
+
+.account-list {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.account-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.account-identity {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.account-identity strong {
+  font-size: var(--text-sm);
+}
+
+.account-identity small {
+  color: var(--text-muted);
+  font-size: var(--text-2xs);
+  overflow-wrap: anywhere;
+}
+
+.household-step {
+  max-width: 460px;
+  margin: 0 auto;
+}
+
+.household-picker {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.household-picker li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface);
+}

@@ -10,7 +10,7 @@ function actions(overrides: Partial<PortalActions>): PortalActions {
     signInAs: () => undefined,
     signOut: () => undefined,
     updateProfile: async () => undefined,
-    changePassword: async () => undefined,
+    updateUsername: async () => undefined,
     addAdmin: async () => undefined,
     saveSettings: async () => undefined,
     saveHousehold: async () => undefined,
@@ -96,16 +96,16 @@ describe("queued production actions", () => {
     expect(getWriteTasks()).toHaveLength(0);
   });
 
-  it("never queues a session action that carries a credential", async () => {
+  it("never queues a session action", async () => {
     const wrapped = queueFailedWrites(
       actions({
-        changePassword: async () => {
+        signOut: async () => {
           throw new TypeError("Failed to fetch");
         },
       }),
     );
 
-    await expect(wrapped.changePassword("lama1234", "baru1234")).rejects.toThrow();
+    await expect(wrapped.signOut()).rejects.toThrow();
     expect(getWriteTasks()).toHaveLength(0);
   });
 

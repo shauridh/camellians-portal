@@ -12,6 +12,18 @@ export interface User extends Resident {
   email: string;
   phone?: string;
   householdId?: string;
+  /** Nama tampilan yang bisa diubah sendiri; bukan identitas login. */
+  username?: string;
+}
+
+/** Satu baris daftar akun terdaftar yang dilihat pengurus di halaman Warga. */
+export interface AccountRow {
+  id: string;
+  name: string;
+  username: string;
+  email: string;
+  role: Role;
+  unit: string;
 }
 
 export type Gender = "L" | "P";

@@ -57,7 +57,7 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
   const [seed] = useState(createSeed);
   const [households, setHouseholds] = useState<Household[]>(seed.households);
   const [users, setUsers] = useState<User[]>(seed.users);
-  const [passwords, setPasswords] = useState<Record<string, string>>(() =>
+  const [, setPasswords] = useState<Record<string, string>>(() =>
     Object.fromEntries(seed.users.map((user) => [user.email, "camellian123"])),
   );
   const [currentUserId, setCurrentUserId] = useState<string | null>("u-warga");
@@ -139,13 +139,19 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
         return next;
       });
     },
-    async changePassword(currentPassword, newPassword) {
+    async updateUsername(username) {
       const member = requireUser();
-      if (!currentPassword) throw new Error("Masukkan kata sandi saat ini.");
-      if (newPassword.length < 8) throw new Error("Kata sandi baru minimal 8 karakter.");
-      const stored = passwords[member.email] ?? "camellian123";
-      if (stored !== currentPassword) throw new Error("Kata sandi saat ini tidak cocok.");
-      setPasswords((current) => ({ ...current, [member.email]: newPassword }));
+      const clean = username.trim();
+      if (clean.length < 3) throw new Error("Username minimal 3 karakter.");
+      if (clean.length > 24) throw new Error("Username maksimal 24 karakter.");
+      if (!/^[A-Za-z0-9._-]+$/.test(clean)) {
+        throw new Error("Username hanya boleh huruf, angka, titik, garis bawah, dan tanda hubung.");
+      }
+      setUsers((current) =>
+        current.map((candidate) =>
+          candidate.id === member.id ? { ...candidate, username: clean } : candidate,
+        ),
+      );
     },
     async addAdmin(input) {
       requireAdmin();
@@ -790,6 +796,14 @@ export function DemoPortalProvider({ children }: { children: ReactNode }) {
       mode: "preview",
       user,
       users,
+      accounts: users.map((candidate) => ({
+        id: candidate.id,
+        name: candidate.name,
+        username: candidate.username ?? "",
+        email: candidate.email,
+        role: candidate.role,
+        unit: candidate.unit,
+      })),
       loading: false,
       error: null,
       households,

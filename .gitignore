@@ -16,3 +16,11 @@ coverage/
 !.vscode/extensions.json
 .idea/
 /freebuff-sites-build/
+
+# Local Netlify folder
+.netlify
+
+.vercel
+
+# Local production env (Vercel sets these itself)
+.env.production

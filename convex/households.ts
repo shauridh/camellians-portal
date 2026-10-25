@@ -53,6 +53,23 @@ export const openForSignup = query({
   },
 });
 
+/**
+ * Pengajuan rumah milik akun ini yang masih menunggu keputusan pengurus.
+ * Dipakai layar pilih rumah agar warga tidak mengajukan dua kali.
+ */
+export const myClaim = query({
+  args: {},
+  handler: async (ctx) => {
+    const { userId } = await requireProfile(ctx);
+    const rows = await ctx.db.query("households").take(1000);
+    const found = rows.find((row) =>
+      (row.claims ?? []).some((claim) => claim.userId === userId),
+    );
+    if (!found) return null;
+    return { id: found._id, address: found.address };
+  },
+});
+
 export const save = mutation({
   args: {
     id: v.optional(v.id("households")),

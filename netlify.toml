@@ -6,6 +6,16 @@
   NODE_VERSION = "22"
   VITE_APP_MODE = "production"
 
+# Deploy preview dan branch deploy tidak boleh menjalankan `convex deploy`: build itu
+# memakai CONVEX_DEPLOY_KEY production, sehingga cabang mana pun bisa menimpa backend
+# produksi. Rilis hanya dari `main`. Hapus dua blok ini bila preview memang dibutuhkan
+# (dan batasi env var ke context Production di dashboard Netlify).
+[context.deploy-preview]
+  ignore = "exit 0"
+
+[context.branch-deploy]
+  ignore = "exit 0"
+
 [[redirects]]
   from = "/*"
   to = "/index.html"

@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
 import type {
+  AccountRow,
   AgendaItem,
   AppSettings,
   GalleryItem,
@@ -144,7 +145,7 @@ export interface PortalActions {
   signInAsUser?: (id: string) => void;
   signOut: () => void;
   updateProfile: (input: ProfileInput) => Promise<void>;
-  changePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  updateUsername: (username: string) => Promise<void>;
   addAdmin: (input: AdminUserInput) => Promise<void>;
   saveSettings: (input: SettingsInput) => Promise<void>;
   saveHousehold: (input: HouseholdInput, clientKey?: string) => Promise<void>;
@@ -176,6 +177,8 @@ export interface PortalValue {
   mode: "preview" | "production";
   user: User | null;
   users: User[];
+  /** Semua akun terdaftar; hanya berisi data admin di mode preview. */
+  accounts: AccountRow[];
   loading: boolean;
   error: string | null;
   households: Household[];
