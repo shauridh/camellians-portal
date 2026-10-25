@@ -1,0 +1,97 @@
+<template>
+  <style>
+    #root {
+      position: absolute;
+      inset: 0;
+      font-family: Inter, system-ui, sans-serif;
+      color: #10241a;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .wrap {
+      position: absolute;
+      left: 0;
+      right: 0;
+      top: 336px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+    }
+    .icon {
+      width: 104px;
+      height: 104px;
+      border-radius: 26px;
+      display: block;
+      box-shadow: 0 22px 44px -24px rgba(16, 36, 26, 0.55);
+    }
+    .name {
+      margin-top: 34px;
+      font-size: 86px;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #10241a;
+    }
+    .tagline {
+      margin-top: 18px;
+      font-size: 30px;
+      font-weight: 500;
+      line-height: 1.4;
+      color: #4f6357;
+    }
+    .url {
+      margin-top: 34px;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 30px;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: #164a34;
+      background: #ffffff;
+      border: 1px solid #dbe8e0;
+      border-radius: 999px;
+      padding: 16px 32px;
+      box-shadow: 0 1px 2px rgba(16, 36, 26, 0.05);
+    }
+  </style>
+  <div id="root" data-composition-id="s5" data-width="1920" data-height="1080">
+    <div class="clip" id="s5-body" data-start="0" data-duration="5.1" data-track-index="1">
+      <div class="wrap">
+        <img class="icon" id="s5-icon" src="assets/brand-icon.png" alt="Ikon Camellians" />
+        <div class="name" id="s5-name">Camellians</div>
+        <p class="tagline" id="s5-tagline">Iuran dan limbah, rapi dalam satu tempat.</p>
+        <span class="url" id="s5-url">camellians.my.id</span>
+      </div>
+    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo(
+      "#s5-icon",
+      { opacity: 0, scale: 0.86, y: 12 },
+      { opacity: 1, scale: 1, y: 0, duration: 0.55, ease: "power3.out" },
+      0.2,
+    );
+    tl.fromTo(
+      "#s5-name",
+      { opacity: 0, filter: "blur(10px)", y: 16 },
+      { opacity: 1, filter: "blur(0px)", y: 0, duration: 0.52, ease: "power3.out" },
+      0.5,
+    );
+    tl.fromTo(
+      "#s5-tagline",
+      { opacity: 0, y: 14 },
+      { opacity: 1, y: 0, duration: 0.5, ease: "power3.out" },
+      0.95,
+    );
+    tl.fromTo(
+      "#s5-url",
+      { opacity: 0, y: 12 },
+      { opacity: 1, y: 0, duration: 0.46, ease: "power3.out" },
+      1.45,
+    );
+    window.__timelines["s5"] = tl;
+  </script>
+</template>
