@@ -84,6 +84,8 @@ Netlify) dan publikasi frontend.
 | Auth | Clerk | login frontend memakai `@clerk/react`; backend memverifikasi JWT Clerk (`CLERK_JWT_ISSUER_DOMAIN`) di dev dan production. Template `convex` memuat klaim `email`/`name` |
 | Akun master | selesai (dev) | `wargacamellia@gmail.com` (kata sandi `Camellia123!`) berperan `admin`; akun dibuat lewat Clerk lalu dipromosikan `profiles:grantAdminByEmail` |
 | Alur warga | pass (lokal) | daftar Clerk → pilih rumah → layar “Menunggu persetujuan pengurus” → pengurus menyetujui di Warga → rumah tertaut |
+| Login production (Clerk) | pass | `https://camellians.vercel.app` menampilkan SignIn Clerk; sesi master diterima backend `kindred-impala-102` dan portal terbuka |
+| Auto-deploy Git → Vercel | pass | push `e149868` memicu build Production dan selesai `Ready` 21 s |
 | Username mandiri | pass (lokal) | diubah di Profil tanpa mengubah email Clerk (`budi.santoso` diuji pada akun uji) |
 | **Live production** | **selesai** | `https://camellians.vercel.app` — project Vercel `camellians`; `/`, `/sw.js`, `/manifest.webmanifest`, deep link `/kabar?tab=agenda`, dan aset JS menjawab 200 dengan content-type benar |
 | Login production di origin nyata | pass | dari `https://camellians.vercel.app`, kredensial salah menampilkan “Email atau kata sandi tidak cocok” — round-trip auth ke `kindred-impala-102` berjalan, bukan error origin/CORS |
@@ -96,10 +98,11 @@ otorisasi server menyeluruh. Lihat `QA.md`.
 
 ## Blocker
 
-1. **Production belum punya akun/data nyata.** Masuk sekali sebagai `wargacamellia@gmail.com` di
-   `https://camellians.vercel.app`, promosikan dengan `profiles:grantAdminByEmail --prod`, lalu atur
-   nominal iuran/tarif limbah di **Setelan**. Akun master production ini juga butuh instans Clerk
-   production agar verificasi email dari perangkat baru tidak bergantung instans development.
+1. **Production baru punya akun master, belum ada rumah/data.** `wargacamellia@gmail.com` sudah
+   berperan `admin` di `https://camellians.vercel.app`; berikutnya tambahkan rumah (Warga → Tambah
+   rumah) dan atur nominal iuran/tarif limbah di **Setelan**. Akun master production masih memakai
+   instans Clerk development, jadi sebelum rilis publik jalankan `npx clerk@latest deploy` dan tukar
+   `VITE_CLERK_PUBLISHABLE_KEY` ke kunci production.
 2. **Smoke test production (TC-32) belum dijalankan** di URL publik — baru login/asset/header yang
    diperiksa. Alur iuran, setoran limbah, dan realtime dua sesi masih perlu bukti di produksi.
 3. `SITE_URL` dev masih `http://localhost:5199`; itu disengaja untuk dev dan tidak memengaruhi
